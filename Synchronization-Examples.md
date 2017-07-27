@@ -557,6 +557,8 @@ vkCmdDispatch(...);
 
 # Swapchain Image Acquire and Present
 
+##### Combined Graphics/Present Queue
+
 ```c
 VkAttachmentReference attachmentReference = {
     .attachment = 0,
@@ -630,6 +632,192 @@ VkPresentInfoKHR presentInfo = {
 vkQueuePresentKHR(..., &presentInfo);
 ```
 
+##### Multiple Queues
+
+If the present queue is a different queue to the queue where rendering is done, a queue ownership transfer must additionally be performed between the two queues at both acquire and present time, which requires additional synchronization.
+
+Render pass setup:
+```c
+VkAttachmentReference attachmentReference = {
+    .attachment = 0,
+    .layout     = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL};
+
+// Subpass containing first draw
+VkSubpassDescription subpass = {
+    ...
+    .colorAttachmentCount = 1,
+    .pColorAttachments = &attachmentReference,
+    ...};
+
+VkAttachmentDescription attachmentDescription = {
+    ...
+    .loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
+    .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
+    ...
+    .initialLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+    .finalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL};
+
+/*  Due to these necessary extra synchronization points, it makes more sense
+    to omit the sub pass external dependencies (which can't express a queue
+    transfer), and batch the relevant operations with the new pipeline
+    barriers we're introducing. */
+
+VkRenderPassCreateInfo renderPassCreateInfo = {
+    ...
+    .attachmentCount = 1,
+    .pAttachments    = &attachmentDescription,
+    .subpassCount    = 1,
+    .pSubpasses      = &subpass,
+    .dependencyCount = 0,
+    .pDependencies   = NULL};
+
+vkCreateRenderPass(...);
+```
+
+Post-Acquire commands - presentation queue
+```c
+VkImageMemoryBarrier imageMemoryBarrier = {
+  ...
+  .srcAccessMask = 0,
+  .dstAccessMask = 0,
+  .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED,
+  .newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+  .srcQueueFamilyIndex = presentQueueFamilyIndex,   // index of the present queue family
+  .dstQueueFamilyIndex = graphicsQueueFamilyIndex,  // index of the graphics queue family
+  /* .image and .subresourceRange should identify image subresource accessed */};
+
+vkCmdPipelineBarrier(
+    ...
+    VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,    // srcStageMask
+    VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, // dstStageMask
+    ...
+    1,                                    // imageMemoryBarrierCount
+    &imageMemoryBarrier,                  // pImageMemoryBarriers
+    ...);
+```
+
+Rendering command buffer - graphics queue
+```c
+VkImageMemoryBarrier imageMemoryBarrier = {
+  ...
+  .srcAccessMask = 0,
+  .dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+  .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED,
+  .newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+  .srcQueueFamilyIndex = presentQueueFamilyIndex,   // index of the present queue family
+  .dstQueueFamilyIndex = graphicsQueueFamilyIndex,  // index of the graphics queue family
+  /* .image and .subresourceRange should identify image subresource accessed */};
+
+vkCmdPipelineBarrier(
+    ...
+    VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, // srcStageMask
+    VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, // dstStageMask
+    ...
+    1,                                             // imageMemoryBarrierCount
+    &imageMemoryBarrier,                           // pImageMemoryBarriers
+    ...);
+
+
+... // Render pass submission.
+
+
+VkImageMemoryBarrier imageMemoryBarrier = {
+  ...
+  .srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+  .dstAccessMask = 0,
+  .oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+  .newLayout = VK_IMAGE_LAYOUT_GENERAL,
+  .srcQueueFamilyIndex = graphicsQueueFamilyIndex, // index of the graphics queue family
+  .dstQueueFamilyIndex = presentQueueFamilyIndex,  // index of the present queue family
+  /* .image and .subresourceRange should identify image subresource accessed */};
+
+vkCmdPipelineBarrier(
+    ...
+    VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, // srcStageMask
+    VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,          // dstStageMask
+    ...
+    1,                                             // imageMemoryBarrierCount
+    &imageMemoryBarrier,                           // pImageMemoryBarriers
+    ...);
+```
+
+Pre-present commands - presentation queue
+```c
+// After submitting the render pass...
+VkImageMemoryBarrier imageMemoryBarrier = {
+  ...
+  .srcAccessMask = 0,
+  .dstAccessMask = 0,
+  .oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+  .newLayout = VK_IMAGE_LAYOUT_GENERAL,
+  .srcQueueFamilyIndex = graphicsQueueFamilyIndex, // index of the graphics queue family
+  .dstQueueFamilyIndex = presentQueueFamilyIndex,  // index of the present queue family
+  /* .image and .subresourceRange should identify image subresource accessed */};
+
+vkCmdPipelineBarrier(
+    ...
+    VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,    // srcStageMask
+    VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, // dstStageMask
+    ...
+    1,                                    // imageMemoryBarrierCount
+    &imageMemoryBarrier,                  // pImageMemoryBarriers
+    ...);
+```
+
+Queue submission:
+```c
+vkAcquireNextImageKHR(
+    ...
+    acquireSemaphore,   //semaphore
+    ...
+    &imageIndex);       //image index
+
+VkPipelineStageFlags waitDstStageMask1 = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
+VkSubmitInfo submitInfo1 = {
+    ...
+    .waitSemaphoreCount = 1,
+    .pWaitSemaphores = &acquireSemaphore,
+    .pWaitDstStageMask = &waitDstStageMask1,
+    .commandBufferCount = 1,
+    .pCommandBuffers = &postAcquireCommandBuffer,
+    .signalSemaphoreCount = 1,
+    .pSignalSemaphores = &ownershipAcquireSemaphore};
+
+vkQueueSubmit(presentQueue, &submitInfo1, ...);
+
+VkPipelineStageFlags waitDstStageMask2 = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+VkSubmitInfo submitInfo2 = {
+    ...
+    .waitSemaphoreCount = 1,
+    .pWaitSemaphores = &ownershipAcquireSemaphore,
+    .pWaitDstStageMask = &waitDstStageMask2,
+    .commandBufferCount = 1,
+    .pCommandBuffers = &renderingCommandBuffer,
+    .signalSemaphoreCount = 1,
+    .pSignalSemaphores = &graphicsSemaphore};
+
+vkQueueSubmit(renderQueue, &submitInfo2, ...);
+
+VkPipelineStageFlags waitDstStageMask3 = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
+VkSubmitInfo submitInfo3 = {
+    ...
+    .waitSemaphoreCount = 1,
+    .pWaitSemaphores = &graphicsSemaphore,
+    .pWaitDstStageMask = &waitDstStageMask3,
+    .commandBufferCount = 1,
+    .pCommandBuffers = &prePresentCommandBuffer,
+    .signalSemaphoreCount = 1,
+    .pSignalSemaphores = &ownershipPresentSemaphore};
+
+vkQueueSubmit(presentQueue, &submitInfo3, ...);
+
+VkPresentInfoKHR presentInfo = {
+    .waitSemaphoreCount = 1,
+    .pWaitSemaphores = &ownershipPresentSemaphore,
+    ...};
+
+vkQueuePresentKHR(..., &presentInfo);
+```
 
 # TODO
 
