@@ -560,4 +560,7 @@ vkCmdDispatch(...);
 
 * Transfer dependencies
 * Swapchain dependencies
+* How to use subpass external dependencies
+* Example with UNDEFINED layout (could just be the swapchain example)
 * External dependencies
+* Safely aliasing resources
