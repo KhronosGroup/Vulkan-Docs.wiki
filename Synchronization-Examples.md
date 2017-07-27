@@ -321,7 +321,7 @@ VkAttachmentReference depthAttachment = {
     .layout     = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL};
 
 // Subpass containing first draw
-VkSubpassDescription subpasses[0] = {
+subpasses[0] = {
     ...
     .pDepthStencilAttachment = &depthAttachment,
     ...};
@@ -331,7 +331,7 @@ VkAttachmentReference depthAsInputAttachment = {
     .layout     = VK_IMAGE_LAYOUT_SHADER_READ_OPTIMAL};
 
 // Subpass containing second draw
-VkSubpassDescription subpasses[1] = {
+subpasses[1] = {
     ...
     .inputAttachmentCount = 1,
     .pInputAttachments = &depthAsInputAttachment,
@@ -405,9 +405,10 @@ VkAttachmentReference colorAttachment = {
     .layout     = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL};
 
 // Subpass containing first draw
-VkSubpassDescription subpasses[0] = {
+subpasses[0] = {
     ...
-    .pDepthStencilAttachment = &colorAttachment,
+    .colorAttachmentCount = 1,
+    .pColorAttachments = &colorAttachment,
     ...};
     
 VkAttachmentReference colorAsInputAttachment = {
@@ -415,7 +416,7 @@ VkAttachmentReference colorAsInputAttachment = {
     .layout     = VK_IMAGE_LAYOUT_SHADER_READ_OPTIMAL};
 
 // Subpass containing second draw
-VkSubpassDescription subpasses[1] = {
+subpasses[1] = {
     ...
     .inputAttachmentCount = 1,
     .pInputAttachments = &colorAsInputAttachment,
@@ -556,11 +557,90 @@ vkCmdPipelineBarrier(
 vkCmdDispatch(...);
 ```
 
+# Swapchain Image Acquire and Present
+
+```
+VkAttachmentReference attachmentReference = {
+    .attachment = 0,
+    .layout     = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL};
+
+// Subpass containing first draw
+VkSubpassDescription subpass = {
+    ...
+    .colorAttachmentCount = 1,
+    .pColorAttachments = &attachmentReference,
+    ...};
+    
+VkSubpassDependency dependencies[2];
+
+dependency[0] = {
+    .srcSubpass = VK_SUBPASS_EXTERNAL,
+    .dstSubpass = 0,
+    .srcStageMask = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
+    .dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+    .srcAccessMask = 0,
+    .dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+    .dependencyFlags = 0};
+    
+dependency[1] = {
+    .srcSubpass = 0,
+    .dstSubpass = VK_SUBPASS_EXTERNAL,
+    .srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+    .dstStageMask = VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,
+    .srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+    .dstAccessMask = 0,
+    .dependencyFlags = 0};
+
+VkAttachmentDescription attachmentDescription = {
+    ...
+    .loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
+    .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
+    ...
+    .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED,
+    .finalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL};
+
+VkRenderPassCreateInfo renderPassCreateInfo = {
+    ...
+    .attachmentCount = 1,
+    .pAttachments    = &attachmentDescription,
+    .subpassCount    = 1,
+    .pSubpasses      = &subpass,
+    .dependencyCount = 2,
+    .pDependencies   = &dependencies};
+
+vkCreateRenderPass(...);
+
+...
+
+vkAcquireNextImageKHR(
+    ...
+    acquireSemaphore,   //semaphore
+    ...
+    &imageIndex);       //image index
+
+VkSubmitInfo submitInfo = {
+    ...
+    .waitSemaphoreCount = 1,
+    .pWaitSemaphores = &acquireSemaphore,
+    ...
+    .signalSemaphoreCount = 1,
+    .pSignalSemaphores = &graphicsSemaphore};
+
+vkQueueSubmit(..., &submitInfo, ...);
+
+VkPresentInfoKHR presentInfo = {
+    .waitSemaphoreCount = 1,
+    .pWaitSemaphores = &graphicsSemaphore,
+    ...};
+
+vkQueuePresentKHR(..., &presentInfo);
+```
+
+
 # TODO
 
 * Transfer dependencies
-* Swapchain dependencies
-* How to use subpass external dependencies
-* Example with UNDEFINED layout (could just be the swapchain example)
+* More external subpass examples?
+* Event example?
 * External dependencies
 * Safely aliasing resources
