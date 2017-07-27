@@ -16,11 +16,555 @@ VkMemoryBarrier memoryBarrier = {
 
 vkCmdPipelineBarrier(
     ...
-    COMPUTE_SHADER, // srcStageMask
-    COMPUTE_SHADER, // dstStageMask
-    1,              // memoryBarrierCount
-    &memoryBarrier, // pMemoryBarriers
+    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // srcStageMask
+    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // dstStageMask
+    1,                                    // memoryBarrierCount
+    &memoryBarrier,                       // pMemoryBarriers
     ...);
     
+vkCmdDispatch(...);
+```
+
+##### First dispatch reads from a storage buffer, second dispatch writes to that storage buffer.
+
+RAW hazards don't need a memory barrier between them - execution barriers are sufficient.
+
+```
+vkCmdDispatch(...);
+
+vkCmdPipelineBarrier(
+    ...
+    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // srcStageMask
+    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // dstStageMask
+    ...);
+    
+vkCmdDispatch(...);
+```
+
+##### First dispatch writes to a storage image, second dispatch reads from that storage image.
+
+```
+vkCmdDispatch(...);
+
+VkImageMemoryBarrier imageMemoryBarrier = {
+  ...
+  .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
+  .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
+  .oldLayout = VK_IMAGE_LAYOUT_GENERAL,
+  .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_OPTIMAL
+  //.image and .subresourceRange should identify image subresource accessed};
+
+vkCmdPipelineBarrier(
+    ...
+    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // srcStageMask
+    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // dstStageMask
+    ...
+    1,                                    // imageMemoryBarrierCount
+    &imageMemoryBarrier,                  // pImageMemoryBarriers
+    ...);
+    
+vkCmdDispatch(...);
+```
+
+##### Three dispatches. First dispatch writes to a storage buffer, second dispatch writes to non-overlapping region of same storage buffer, third dispatch reads both regions.
+
+```
+vkCmdDispatch(...);
+vkCmdDispatch(...);
+
+VkMemoryBarrier memoryBarrier = {
+  ...
+  .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
+  .dstAccessMask = VK_ACCESS_SHADER_READ_BIT };
+
+vkCmdPipelineBarrier(
+    ...
+    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // srcStageMask
+    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // dstStageMask
+    1,                                    // memoryBarrierCount
+    &memoryBarrier,                       // pMemoryBarriers
+    ...);
+    
+vkCmdDispatch(...);
+```
+
+##### Three dispatches. First dispatch writes to one storage buffer, second dispatch writes to a different storage buffer, third dispatch reads both.
+
+Identical to previous example - global memory barrier covers all resources. Generally considered more efficient to do a global memory barrier than per-resource barriers, per-resource barriers should usually be used for queue ownership transfers and image layout transitions - otherwise use global barriers.
+
+```
+vkCmdDispatch(...);
+vkCmdDispatch(...);
+
+VkMemoryBarrier memoryBarrier = {
+  ...
+  .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
+  .dstAccessMask = VK_ACCESS_SHADER_READ_BIT };
+
+vkCmdPipelineBarrier(
+    ...
+    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // srcStageMask
+    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // dstStageMask
+    1,                                    // memoryBarrierCount
+    &memoryBarrier,                       // pMemoryBarriers
+    ...);
+    
+vkCmdDispatch(...);
+```
+
+# Compute to Graphics Dependencies
+
+Note that interactions with graphics should ideally be performed by using subpass dependencies (external or otherwise) rather than pipeline barriers, but most of the following examples are still described as pipeline barriers for brevity.
+
+##### Dispatch writes into a storage buffer. Draw consumes that buffer as an index buffer.
+
+```
+vkCmdDispatch(...);
+
+VkMemoryBarrier memoryBarrier = {
+  ...
+  .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
+  .dstAccessMask = VK_ACCESS_INDEX_READ_BIT };
+
+vkCmdPipelineBarrier(
+    ...
+    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // srcStageMask
+    VK_PIPELINE_STAGE_VERTEX_INPUT_BIT,   // dstStageMask
+    1,                                    // memoryBarrierCount
+    &memoryBarrier,                       // pMemoryBarriers
+    ...);
+
+... // Render pass setup etc.
+
+vkCmdDraw(...);
+```
+
+##### Dispatch writes into a storage buffer. Draw consumes that buffer as an index buffer. A further compute shader reads from the buffer as a uniform buffer.
+
+```
+vkCmdDispatch(...);
+
+VkMemoryBarrier memoryBarrier1 = {
+  ...
+  .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
+  .dstAccessMask = VK_ACCESS_INDEX_READ_BIT };
+
+vkCmdPipelineBarrier(
+    ...
+    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // srcStageMask
+    VK_PIPELINE_STAGE_VERTEX_INPUT_BIT,   // dstStageMask
+    1,                                    // memoryBarrierCount
+    &memoryBarrier1,                      // pMemoryBarriers
+    ...);
+
+... // Render pass setup etc.
+
+vkCmdDraw(...);
+
+... // Render pass teardown etc.
+
+// NB: Only need last access where a *write* was performed. No such thing as a RAR hazard.
+VkMemoryBarrier memoryBarrier2 = {
+  ...
+  .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
+  .dstAccessMask = VK_ACCESS_SHADER_READ_BIT };
+
+vkCmdPipelineBarrier(
+    ...
+    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // srcStageMask
+    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // dstStageMask
+    1,                                    // memoryBarrierCount
+    &memoryBarrier2,                      // pMemoryBarriers
+    ...);
+
+vkCmdDispatch(...);
+```
+
+##### Dispatch writes into a storage buffer. Draw consumes that buffer as a draw indirect buffer.
+
+```
+vkCmdDispatch(...);
+
+VkMemoryBarrier memoryBarrier = {
+  ...
+  .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
+  .dstAccessMask = VK_ACCESS_INDIRECT_COMMAND_READ_BIT };
+
+vkCmdPipelineBarrier(
+    ...
+    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // srcStageMask
+    VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT,  // dstStageMask
+    1,                                    // memoryBarrierCount
+    &memoryBarrier,                       // pMemoryBarriers
+    ...);
+
+... // Render pass setup etc.
+
+vkCmdDraw(...);
+```
+
+##### Dispatch writes into a storage image. Draw samples that image in a fragment shader.
+
+```
+vkCmdDispatch(...);
+
+VkImageMemoryBarrier imageMemoryBarrier = {
+  ...
+  .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
+  .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
+  .oldLayout = VK_IMAGE_LAYOUT_GENERAL,
+  .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_OPTIMAL
+  //.image and .subresourceRange should identify image subresource accessed};
+
+vkCmdPipelineBarrier(
+    ...
+    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,  // srcStageMask
+    VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, // dstStageMask
+    ...
+    1,                                     // imageMemoryBarrierCount
+    &imageMemoryBarrier,                   // pImageMemoryBarriers
+    ...);
+    
+
+... // Render pass setup etc.
+
+vkCmdDraw(...);
+```
+
+##### Dispatch writes into a storage texel buffer. Draw consumes that buffer as a draw indirect buffer, and then again as a uniform buffer in the fragment shader.
+
+```
+vkCmdDispatch(...);
+
+VkMemoryBarrier memoryBarrier = {
+  ...
+  .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
+  .dstAccessMask = VK_ACCESS_INDIRECT_COMMAND_READ_BIT | VK_ACCESS_SHADER_READ_BIT};
+
+vkCmdPipelineBarrier(
+    ...
+    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,    // srcStageMask
+    VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT | 
+      VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, // dstStageMask
+    1,                                       // memoryBarrierCount
+    &memoryBarrier,                          // pMemoryBarriers
+    ...);
+
+... // Render pass setup etc.
+
+vkCmdDraw(...);
+```
+
+
+# Compute to Graphics Dependencies
+
+##### Draw writes to a color attachment. Dispatch samples from that image.
+
+Note that color attachment write is NOT in the fragment shader, it has its own dedicated pipeline stage!
+
+```
+vkCmdDraw(...);
+
+... // Render pass teardown etc.
+
+VkImageMemoryBarrier imageMemoryBarrier = {
+  ...
+  .srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+  .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
+  .oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+  .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_OPTIMAL
+  //.image and .subresourceRange should identify image subresource accessed};
+  
+vkCmdPipelineBarrier(
+    ...
+    VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, // srcStageMask
+    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,          // dstStageMask
+    ...
+    1,                                             // imageMemoryBarrierCount
+    &imageMemoryBarrier,                           // pImageMemoryBarriers
+    ...);
+
+vkCmdDispatch(...);
+```
+
+
+##### Draw writes to a depth attachment. Dispatch samples from that image.
+
+Note that color attachment write is NOT in the fragment shader, it has its own dedicated pipeline stage!
+
+```
+vkCmdDraw(...);
+
+... // Render pass teardown etc.
+
+VkImageMemoryBarrier imageMemoryBarrier = {
+  ...
+  .srcAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+  .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
+  .oldLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+  .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_OPTIMAL
+  //.image and .subresourceRange should identify image subresource accessed};
+  
+vkCmdPipelineBarrier(
+    ...
+    VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
+    VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,   // srcStageMask
+    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,        // dstStageMask
+    ...
+    1,                                           // imageMemoryBarrierCount
+    &imageMemoryBarrier,                         // pImageMemoryBarriers
+    ...);
+
+vkCmdDispatch(...);
+```
+
+
+# Graphics to Graphics Dependencies
+
+Many graphics to graphics dependencies can be expressed as a subpass dependency within a render pass, which is usually more efficient than a pipeline barrier or event. Where this is possible in the below, the example is expressed in terms of a subpass dependency.
+
+##### First draw writes to a depth attachment. Second draw reads from is as an input attachment in the fragment shader.
+
+```
+// Set this to the index in VkRenderPassCreateInfo::pAttachments where the depth image is described.
+uint32_t depthAttachmentIndex = ...;
+
+VkSubpassDescription subpasses[2];
+
+VkAttachmentReference depthAttachment = {
+    .attachment = depthAttachmentIndex,
+    .layout     = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL};
+
+// Subpass containing first draw
+VkSubpassDescription subpasses[0] = {
+    ...
+    .pDepthStencilAttachment = &depthAttachment,
+    ...};
+    
+VkAttachmentReference depthAsInputAttachment = {
+    .attachment = depthAttachmentIndex,
+    .layout     = VK_IMAGE_LAYOUT_SHADER_READ_OPTIMAL};
+
+// Subpass containing second draw
+VkSubpassDescription subpasses[1] = {
+    ...
+    .inputAttachmentCount = 1,
+    .pInputAttachments = &depthAsInputAttachment,
+    ...};
+    
+VkSubpassDependency dependency = {
+    .srcSubpass = 0,
+    .dstSubpass = 1,
+    .srcStageMask = VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
+                    VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
+    .dstStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+    .srcAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+    .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
+    .dependencyFlags = VK_DEPENDENCY_BY_REGION_BIT};
+
+VkRenderPassCreateInfo renderPassCreateInfo = {
+    ...
+    .subpassCount = 2,
+    .pSubpasses = subpasses,
+    .dependencyCount = 1,
+    .pDependencies = &dependency};
+
+vkCreateRenderPass(...);
+
+...
+
+```
+
+##### First draw writes to a depth attachment. Second draw samples from that depth image in the fragment shader (e.g. shadow map rendering).
+
+
+```
+vkCmdDraw(...);
+
+... // First render pass teardown etc.
+
+VkImageMemoryBarrier imageMemoryBarrier = {
+  ...
+  .srcAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+  .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
+  .oldLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+  .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_OPTIMAL
+  //.image and .subresourceRange should identify image subresource accessed};
+  
+vkCmdPipelineBarrier(
+    ...
+    VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
+    VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,   // srcStageMask
+    VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,       // dstStageMask
+    ...
+    1,                                           // imageMemoryBarrierCount
+    &imageMemoryBarrier,                         // pImageMemoryBarriers
+    ...);
+
+... // Second render pass setup etc.
+
+vkCmdDraw(...);
+```
+
+
+##### First draw writes to a color attachment. Second draw reads from it as an input attachment in the fragment shader.
+
+```
+// Set this to the index in VkRenderPassCreateInfo::pAttachments where the color image is described.
+uint32_t colorAttachmentIndex = ...;
+
+VkSubpassDescription subpasses[2];
+
+VkAttachmentReference colorAttachment = {
+    .attachment = colorAttachmentIndex,
+    .layout     = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL};
+
+// Subpass containing first draw
+VkSubpassDescription subpasses[0] = {
+    ...
+    .pDepthStencilAttachment = &colorAttachment,
+    ...};
+    
+VkAttachmentReference colorAsInputAttachment = {
+    .attachment = colorAttachmentIndex,
+    .layout     = VK_IMAGE_LAYOUT_SHADER_READ_OPTIMAL};
+
+// Subpass containing second draw
+VkSubpassDescription subpasses[1] = {
+    ...
+    .inputAttachmentCount = 1,
+    .pInputAttachments = &colorAsInputAttachment,
+    ...};
+    
+VkSubpassDependency dependency = {
+    .srcSubpass = 0,
+    .dstSubpass = 1,
+    .srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+    .dstStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+    .srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+    .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
+    .dependencyFlags = VK_DEPENDENCY_BY_REGION_BIT};
+
+VkRenderPassCreateInfo renderPassCreateInfo = {
+    ...
+    .subpassCount = 2,
+    .pSubpasses = subpasses,
+    .dependencyCount = 1,
+    .pDependencies = &dependency};
+
+vkCreateRenderPass(...);
+
+...
+
+```
+
+##### First draw writes to a color attachment. Second draw samples from that color image in the vertex shader.
+
+```
+vkCmdDraw(...);
+
+... // First render pass teardown etc.
+
+VkImageMemoryBarrier imageMemoryBarrier = {
+  ...
+  .srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+  .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
+  .oldLayout = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+  .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_OPTIMAL
+  //.image and .subresourceRange should identify image subresource accessed};
+  
+vkCmdPipelineBarrier(
+    ...
+    VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, // srcStageMask
+    VK_PIPELINE_STAGE_VERTEX_SHADER_BIT,         // dstStageMask
+    ...
+    1,                                             // imageMemoryBarrierCount
+    &imageMemoryBarrier,                           // pImageMemoryBarriers
+    ...);
+
+... // Second render pass setup etc.
+
+vkCmdDraw(...);
+```
+
+##### First draw samples a texture in the fragment shader. Second draw writes to that texture as a color attachment.
+
+This is a RAW hazard, which you would usually only need an execution dependency for. In this case you still need a memory barrier to do a layout transition, but you don't need an access types in the src access mask. The layout transition itself is considered a write operation, so you do need the destination access mask to be correct - or there would be a WAW hazard between the layout transition and the color attachment write.
+```
+vkCmdDraw(...);
+
+... // First render pass teardown etc.
+
+VkImageMemoryBarrier imageMemoryBarrier = {
+  ...
+  .srcAccessMask = 0,
+  .dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+  .oldLayout = VK_IMAGE_LAYOUT_SHADER_READ_OPTIMAL,
+  .newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
+  //.image and .subresourceRange should identify image subresource accessed};
+  
+vkCmdPipelineBarrier(
+    ...
+    VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,         // srcStageMask
+    VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, // dstStageMask
+    ...
+    1,                                             // imageMemoryBarrierCount
+    &imageMemoryBarrier,                           // pImageMemoryBarriers
+    ...);
+
+... // Second render pass setup etc.
+
+vkCmdDraw(...);
+```
+
+# Miscellaneous
+
+## Interactions with semaphores
+
+If you have a dependency where the two commands being synchronized have a semaphore signal/wait between them, the additional synchronization done by pipeline barriers/events/subpass dependencies can be reduced or removed. Only parameters affected by the presence of the semaphore dependency are listed
+
+##### Any dependency where only buffers are affected, or images where the layout doesn't change
+
+```
+// Nothing to see here - semaphore alone is sufficient.
+// No additional synchronization required - remove those barriers.
+```
+
+##### Dependency between images where a layout transition is required, expressed before the semaphore signal
+
+```
+vkCmdDispatch(...);
+
+VkImageMemoryBarrier imageMemoryBarrier = {
+  ...
+  .dstAccessMask = 0};
+
+vkCmdPipelineBarrier(
+    ...
+    VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, // dstStageMask
+    ...);
+
+... // Semaphore signal/wait happens here
+
+vkCmdDispatch(...);
+```
+
+##### Dependency between images where a layout transition is required, expressed after the semaphore signal
+
+```
+vkCmdDispatch(...);
+
+... // Semaphore signal/wait happens here
+
+VkImageMemoryBarrier imageMemoryBarrier = {
+  ...
+  .srcAccessMask = 0};
+
+vkCmdPipelineBarrier(
+    ...
+    VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, // srcStageMask
+    ...);
+
+
 vkCmdDispatch(...);
 ```
