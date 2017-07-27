@@ -27,7 +27,7 @@ vkCmdDispatch(...);
 
 ##### First dispatch reads from a storage buffer, second dispatch writes to that storage buffer.
 
-RAW hazards don't need a memory barrier between them - execution barriers are sufficient.
+WAR hazards don't need a memory barrier between them - execution barriers are sufficient.
 
 ```
 vkCmdDispatch(...);
@@ -489,7 +489,7 @@ vkCmdDraw(...);
 
 ##### First draw samples a texture in the fragment shader. Second draw writes to that texture as a color attachment.
 
-This is a RAW hazard, which you would usually only need an execution dependency for. In this case you still need a memory barrier to do a layout transition, but you don't need an access types in the src access mask. The layout transition itself is considered a write operation, so you do need the destination access mask to be correct - or there would be a WAW hazard between the layout transition and the color attachment write.
+This is a WAR hazard, which you would usually only need an execution dependency for. In this case you still need a memory barrier to do a layout transition, but you don't need an access types in the src access mask. The layout transition itself is considered a write operation, so you do need the destination access mask to be correct - or there would be a WAW hazard between the layout transition and the color attachment write.
 ```
 vkCmdDraw(...);
 
