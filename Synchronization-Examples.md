@@ -444,6 +444,35 @@ vkCreateRenderPass(...);
 
 ```
 
+##### First draw writes to a color attachment. Second draw samples from that color image in the fragment shader.
+
+```c
+vkCmdDraw(...);
+
+... // First render pass teardown etc.
+
+VkImageMemoryBarrier imageMemoryBarrier = {
+  ...
+  .srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+  .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
+  .oldLayout = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+  .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_OPTIMAL
+  /* .image and .subresourceRange should identify image subresource accessed */};
+  
+vkCmdPipelineBarrier(
+    ...
+    VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, // srcStageMask
+    VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,         // dstStageMask
+    ...
+    1,                                             // imageMemoryBarrierCount
+    &imageMemoryBarrier,                           // pImageMemoryBarriers
+    ...);
+
+... // Second render pass setup etc.
+
+vkCmdDraw(...);
+```
+
 ##### First draw writes to a color attachment. Second draw samples from that color image in the vertex shader.
 
 ```c
