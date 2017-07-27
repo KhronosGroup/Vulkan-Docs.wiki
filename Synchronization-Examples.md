@@ -568,3 +568,9 @@ vkCmdPipelineBarrier(
 
 vkCmdDispatch(...);
 ```
+
+# TODO
+
+* Transfer dependencies
+* Swapchain dependencies
+* External dependencies
