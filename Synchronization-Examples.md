@@ -29,7 +29,7 @@ vkCmdDispatch(...);
 
 WAR hazards don't need a memory barrier between them - execution barriers are sufficient.
 
-```
+```c
 vkCmdDispatch(...);
 
 vkCmdPipelineBarrier(
@@ -43,7 +43,7 @@ vkCmdDispatch(...);
 
 ##### First dispatch writes to a storage image, second dispatch reads from that storage image.
 
-```
+```c
 vkCmdDispatch(...);
 
 // Storage image to storage image dependencies are always in GENERAL layout; no need for a layout transition
@@ -65,7 +65,7 @@ vkCmdDispatch(...);
 
 ##### Three dispatches. First dispatch writes to a storage buffer, second dispatch writes to non-overlapping region of same storage buffer, third dispatch reads both regions.
 
-```
+```c
 vkCmdDispatch(...);
 vkCmdDispatch(...);
 
@@ -89,7 +89,7 @@ vkCmdDispatch(...);
 
 Identical to previous example - global memory barrier covers all resources. Generally considered more efficient to do a global memory barrier than per-resource barriers, per-resource barriers should usually be used for queue ownership transfers and image layout transitions - otherwise use global barriers.
 
-```
+```c
 vkCmdDispatch(...);
 vkCmdDispatch(...);
 
@@ -115,7 +115,7 @@ Note that interactions with graphics should ideally be performed by using subpas
 
 ##### Dispatch writes into a storage buffer. Draw consumes that buffer as an index buffer.
 
-```
+```c
 vkCmdDispatch(...);
 
 VkMemoryBarrier memoryBarrier = {
@@ -138,7 +138,7 @@ vkCmdDraw(...);
 
 ##### Dispatch writes into a storage buffer. Draw consumes that buffer as an index buffer. A further compute shader reads from the buffer as a uniform buffer.
 
-```
+```c
 vkCmdDispatch(...);
 
 // Batch barriers where possible if it doesn't change how synchronization takes place
@@ -167,7 +167,7 @@ vkCmdDispatch(...);
 
 ##### Dispatch writes into a storage buffer. Draw consumes that buffer as a draw indirect buffer.
 
-```
+```c
 vkCmdDispatch(...);
 
 VkMemoryBarrier memoryBarrier = {
@@ -190,7 +190,7 @@ vkCmdDraw(...);
 
 ##### Dispatch writes into a storage image. Draw samples that image in a fragment shader.
 
-```
+```c
 vkCmdDispatch(...);
 
 VkImageMemoryBarrier imageMemoryBarrier = {
@@ -218,7 +218,7 @@ vkCmdDraw(...);
 
 ##### Dispatch writes into a storage texel buffer. Draw consumes that buffer as a draw indirect buffer, and then again as a uniform buffer in the fragment shader.
 
-```
+```c
 vkCmdDispatch(...);
 
 VkMemoryBarrier memoryBarrier = {
@@ -247,7 +247,7 @@ vkCmdDraw(...);
 
 Note that color attachment write is NOT in the fragment shader, it has its own dedicated pipeline stage!
 
-```
+```c
 vkCmdDraw(...);
 
 ... // Render pass teardown etc.
@@ -277,7 +277,7 @@ vkCmdDispatch(...);
 
 Note that color attachment write is NOT in the fragment shader, it has its own dedicated pipeline stage!
 
-```
+```c
 vkCmdDraw(...);
 
 ... // Render pass teardown etc.
@@ -310,7 +310,7 @@ Many graphics to graphics dependencies can be expressed as a subpass dependency 
 
 ##### First draw writes to a depth attachment. Second draw reads from is as an input attachment in the fragment shader.
 
-```
+```c
 // Set this to the index in VkRenderPassCreateInfo::pAttachments where the depth image is described.
 uint32_t depthAttachmentIndex = ...;
 
@@ -363,7 +363,7 @@ vkCreateRenderPass(...);
 ##### First draw writes to a depth attachment. Second draw samples from that depth image in the fragment shader (e.g. shadow map rendering).
 
 
-```
+```c
 vkCmdDraw(...);
 
 ... // First render pass teardown etc.
@@ -394,7 +394,7 @@ vkCmdDraw(...);
 
 ##### First draw writes to a color attachment. Second draw reads from it as an input attachment in the fragment shader.
 
-```
+```c
 // Set this to the index in VkRenderPassCreateInfo::pAttachments where the color image is described.
 uint32_t colorAttachmentIndex = ...;
 
@@ -446,7 +446,7 @@ vkCreateRenderPass(...);
 
 ##### First draw writes to a color attachment. Second draw samples from that color image in the vertex shader.
 
-```
+```c
 vkCmdDraw(...);
 
 ... // First render pass teardown etc.
@@ -476,7 +476,7 @@ vkCmdDraw(...);
 ##### First draw samples a texture in the fragment shader. Second draw writes to that texture as a color attachment.
 
 This is a WAR hazard, which you would usually only need an execution dependency for. In this case you still need a memory barrier to do a layout transition, but you don't need an access types in the src access mask. The layout transition itself is considered a write operation, so you do need the destination access mask to be correct - or there would be a WAW hazard between the layout transition and the color attachment write.
-```
+```c
 vkCmdDraw(...);
 
 ... // First render pass teardown etc.
@@ -511,14 +511,14 @@ If you have a dependency where the two commands being synchronized have a semaph
 
 ##### Any dependency where only buffers are affected, or images where the layout doesn't change
 
-```
+```c
 // Nothing to see here - semaphore alone is sufficient.
 // No additional synchronization required - remove those barriers.
 ```
 
 ##### Dependency between images where a layout transition is required, expressed before the semaphore signal
 
-```
+```c
 vkCmdDispatch(...);
 
 VkImageMemoryBarrier imageMemoryBarrier = {
@@ -539,7 +539,7 @@ vkCmdDispatch(...);
 
 This example assumes that whatever stages are in dstStageMask are included in the VkSubmitInfo::pWaitDstStageMask defined for the relevant semaphore wait operation - otherwise this modification does not apply.
 
-```
+```c
 vkCmdDispatch(...);
 
 ... // Semaphore signal/wait happens here
@@ -559,7 +559,7 @@ vkCmdDispatch(...);
 
 # Swapchain Image Acquire and Present
 
-```
+```c
 VkAttachmentReference attachmentReference = {
     .attachment = 0,
     .layout     = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL};
