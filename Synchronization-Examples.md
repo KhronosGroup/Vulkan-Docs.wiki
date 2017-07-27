@@ -503,9 +503,7 @@ vkCmdPipelineBarrier(
 vkCmdDraw(...);
 ```
 
-# Miscellaneous
-
-## Interactions with semaphores
+# Interactions with semaphores
 
 If you have a dependency where the two commands being synchronized have a semaphore signal/wait between them, the additional synchronization done by pipeline barriers/events/subpass dependencies can be reduced or removed. Only parameters affected by the presence of the semaphore dependency are listed
 
