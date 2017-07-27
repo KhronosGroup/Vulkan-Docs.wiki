@@ -160,10 +160,10 @@ vkCmdDraw(...);
 
 ... // Render pass teardown etc.
 
-// NB: Only need last access where a *write* was performed. No such thing as a RAR hazard.
+// NB: Only need to tracke where a *write* was performed. No such thing as a RAR hazard. 
 VkMemoryBarrier memoryBarrier2 = {
   ...
-  .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
+  .srcAccessMask = 0, // No need for access mask to be anything - values already "available".
   .dstAccessMask = VK_ACCESS_UNIFORM_READ_BIT};
 
 vkCmdPipelineBarrier(
