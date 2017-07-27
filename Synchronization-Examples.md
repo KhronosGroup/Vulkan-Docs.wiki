@@ -141,15 +141,17 @@ vkCmdDraw(...);
 ```
 vkCmdDispatch(...);
 
+// Batch barriers where possible if it doesn't change how synchronization takes place
 VkMemoryBarrier memoryBarrier1 = {
   ...
   .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
-  .dstAccessMask = VK_ACCESS_INDEX_READ_BIT };
+  .dstAccessMask = VK_ACCESS_INDEX_READ_BIT | VK_ACCESS_UNIFORM_READ_BIT};
 
 vkCmdPipelineBarrier(
     ...
     VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // srcStageMask
-    VK_PIPELINE_STAGE_VERTEX_INPUT_BIT,   // dstStageMask
+    VK_PIPELINE_STAGE_VERTEX_INPUT_BIT |
+    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // dstStageMask
     1,                                    // memoryBarrierCount
     &memoryBarrier1,                      // pMemoryBarriers
     ...);
@@ -159,20 +161,6 @@ vkCmdPipelineBarrier(
 vkCmdDraw(...);
 
 ... // Render pass teardown etc.
-
-// NB: Only need to tracke where a *write* was performed. No such thing as a RAR hazard. 
-VkMemoryBarrier memoryBarrier2 = {
-  ...
-  .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
-  .dstAccessMask = VK_ACCESS_UNIFORM_READ_BIT};
-
-vkCmdPipelineBarrier(
-    ...
-    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // srcStageMask
-    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // dstStageMask
-    1,                                    // memoryBarrierCount
-    &memoryBarrier2,                      // pMemoryBarriers
-    ...);
 
 vkCmdDispatch(...);
 ```
