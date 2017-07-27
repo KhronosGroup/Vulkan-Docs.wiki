@@ -571,8 +571,10 @@ VkSubpassDescription subpass = {
     .pColorAttachments = &attachmentReference,
     ...};
 
-// Only need a dependency coming in to ensure that the first layout transition happens at the right time.
-// Second external dependency is implied by having a different finalLayout and subpass layout.
+/* Only need a dependency coming in to ensure that the first
+   layout transition happens at the right time.
+   Second external dependency is implied by having a different
+   finalLayout and subpass layout. */
 VkSubpassDependency dependency = {
     .srcSubpass = VK_SUBPASS_EXTERNAL,
     .dstSubpass = 0,
