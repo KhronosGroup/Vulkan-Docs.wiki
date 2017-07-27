@@ -256,7 +256,7 @@ vkCmdDraw(...);
 ```
 
 
-# Compute to Graphics Dependencies
+# Graphics to Compute Dependencies
 
 ##### Draw writes to a color attachment. Dispatch samples from that image.
 
