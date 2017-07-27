@@ -536,6 +536,8 @@ vkCmdDispatch(...);
 
 ##### Dependency between images where a layout transition is required, expressed after the semaphore signal
 
+This example assumes that whatever stages are in dstStageMask are included in the VkSubmitInfo::pWaitDstStageMask defined for the relevant semaphore wait operation - otherwise this modification does not apply.
+
 ```
 vkCmdDispatch(...);
 
