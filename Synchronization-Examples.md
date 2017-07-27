@@ -46,21 +46,18 @@ vkCmdDispatch(...);
 ```
 vkCmdDispatch(...);
 
-VkImageMemoryBarrier imageMemoryBarrier = {
+// Storage image to storage image dependencies are always in GENERAL layout; no need for a layout transition
+VkMemoryBarrier memoryBarrier = {
   ...
   .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
-  .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
-  .oldLayout = VK_IMAGE_LAYOUT_GENERAL,
-  .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_OPTIMAL
-  //.image and .subresourceRange should identify image subresource accessed};
+  .dstAccessMask = VK_ACCESS_SHADER_READ_BIT};
 
 vkCmdPipelineBarrier(
     ...
     VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // srcStageMask
     VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // dstStageMask
-    ...
-    1,                                    // imageMemoryBarrierCount
-    &imageMemoryBarrier,                  // pImageMemoryBarriers
+    1,                                    // memoryBarrierCount
+    &memoryBarrier,                       // pMemoryBarriers
     ...);
     
 vkCmdDispatch(...);
