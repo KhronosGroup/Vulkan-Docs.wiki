@@ -164,7 +164,7 @@ vkCmdDraw(...);
 VkMemoryBarrier memoryBarrier2 = {
   ...
   .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
-  .dstAccessMask = VK_ACCESS_SHADER_READ_BIT };
+  .dstAccessMask = VK_ACCESS_UNIFORM_READ_BIT};
 
 vkCmdPipelineBarrier(
     ...
@@ -236,7 +236,7 @@ vkCmdDispatch(...);
 VkMemoryBarrier memoryBarrier = {
   ...
   .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
-  .dstAccessMask = VK_ACCESS_INDIRECT_COMMAND_READ_BIT | VK_ACCESS_SHADER_READ_BIT};
+  .dstAccessMask = VK_ACCESS_INDIRECT_COMMAND_READ_BIT | VK_ACCESS_UNIFORM_READ_BIT};
 
 vkCmdPipelineBarrier(
     ...
