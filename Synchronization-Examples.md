@@ -199,7 +199,7 @@ VkImageMemoryBarrier imageMemoryBarrier = {
   .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
   .oldLayout = VK_IMAGE_LAYOUT_GENERAL,
   .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_OPTIMAL
-  //.image and .subresourceRange should identify image subresource accessed};
+  /* .image and .subresourceRange should identify image subresource accessed */};
 
 vkCmdPipelineBarrier(
     ...
@@ -258,7 +258,7 @@ VkImageMemoryBarrier imageMemoryBarrier = {
   .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
   .oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
   .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_OPTIMAL
-  //.image and .subresourceRange should identify image subresource accessed};
+  /* .image and .subresourceRange should identify image subresource accessed */};
   
 vkCmdPipelineBarrier(
     ...
@@ -288,7 +288,7 @@ VkImageMemoryBarrier imageMemoryBarrier = {
   .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
   .oldLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
   .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_OPTIMAL
-  //.image and .subresourceRange should identify image subresource accessed};
+  /* .image and .subresourceRange should identify image subresource accessed */};
   
 vkCmdPipelineBarrier(
     ...
@@ -374,7 +374,7 @@ VkImageMemoryBarrier imageMemoryBarrier = {
   .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
   .oldLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
   .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_OPTIMAL
-  //.image and .subresourceRange should identify image subresource accessed};
+  /* .image and .subresourceRange should identify image subresource accessed */};
   
 vkCmdPipelineBarrier(
     ...
@@ -457,7 +457,7 @@ VkImageMemoryBarrier imageMemoryBarrier = {
   .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
   .oldLayout = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
   .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_OPTIMAL
-  //.image and .subresourceRange should identify image subresource accessed};
+  /* .image and .subresourceRange should identify image subresource accessed */};
   
 vkCmdPipelineBarrier(
     ...
@@ -487,7 +487,7 @@ VkImageMemoryBarrier imageMemoryBarrier = {
   .dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
   .oldLayout = VK_IMAGE_LAYOUT_SHADER_READ_OPTIMAL,
   .newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
-  //.image and .subresourceRange should identify image subresource accessed};
+  /* .image and .subresourceRange should identify image subresource accessed */};
   
 vkCmdPipelineBarrier(
     ...
