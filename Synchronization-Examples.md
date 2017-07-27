@@ -163,7 +163,7 @@ vkCmdDraw(...);
 // NB: Only need to tracke where a *write* was performed. No such thing as a RAR hazard. 
 VkMemoryBarrier memoryBarrier2 = {
   ...
-  .srcAccessMask = 0, // No need for access mask to be anything - values already "available".
+  .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
   .dstAccessMask = VK_ACCESS_UNIFORM_READ_BIT};
 
 vkCmdPipelineBarrier(
