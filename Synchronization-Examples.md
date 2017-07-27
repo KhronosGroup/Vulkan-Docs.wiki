@@ -609,22 +609,22 @@ vkAcquireNextImageKHR(
     ...
     &imageIndex);       //image index
 
+VkPipelineStageFlags waitDstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+
 VkSubmitInfo submitInfo = {
     ...
     .waitSemaphoreCount = 1,
     .pWaitSemaphores = &acquireSemaphore,
+    .pWaitDstStageMask = &waitDstStageMask,
     ...
     .signalSemaphoreCount = 1,
     .pSignalSemaphores = &graphicsSemaphore};
 
 vkQueueSubmit(..., &submitInfo, ...);
 
-VkPipelineStageFlags waitDstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-
 VkPresentInfoKHR presentInfo = {
     .waitSemaphoreCount = 1,
     .pWaitSemaphores = &graphicsSemaphore,
-    .pWaitDstStageMask = &waitDstStageMask,
     ...};
 
 vkQueuePresentKHR(..., &presentInfo);
