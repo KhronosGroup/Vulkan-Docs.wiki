@@ -570,25 +570,16 @@ VkSubpassDescription subpass = {
     .colorAttachmentCount = 1,
     .pColorAttachments = &attachmentReference,
     ...};
-    
-VkSubpassDependency dependencies[2];
 
-dependency[0] = {
+// Only need a dependency coming in to ensure that the first layout transition happens at the right time.
+// Second external dependency is implied by having a different finalLayout and subpass layout.
+VkSubpassDependency dependency = {
     .srcSubpass = VK_SUBPASS_EXTERNAL,
     .dstSubpass = 0,
     .srcStageMask = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
     .dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
     .srcAccessMask = 0,
     .dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
-    .dependencyFlags = 0};
-    
-dependency[1] = {
-    .srcSubpass = 0,
-    .dstSubpass = VK_SUBPASS_EXTERNAL,
-    .srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-    .dstStageMask = VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,
-    .srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
-    .dstAccessMask = 0,
     .dependencyFlags = 0};
 
 VkAttachmentDescription attachmentDescription = {
@@ -605,8 +596,8 @@ VkRenderPassCreateInfo renderPassCreateInfo = {
     .pAttachments    = &attachmentDescription,
     .subpassCount    = 1,
     .pSubpasses      = &subpass,
-    .dependencyCount = 2,
-    .pDependencies   = &dependencies};
+    .dependencyCount = 1,
+    .pDependencies   = &dependency};
 
 vkCreateRenderPass(...);
 
@@ -628,9 +619,12 @@ VkSubmitInfo submitInfo = {
 
 vkQueueSubmit(..., &submitInfo, ...);
 
+VkPipelineStageFlags waitDstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+
 VkPresentInfoKHR presentInfo = {
     .waitSemaphoreCount = 1,
     .pWaitSemaphores = &graphicsSemaphore,
+    .pWaitDstStageMask = &waitDstStageMask,
     ...};
 
 vkQueuePresentKHR(..., &presentInfo);
