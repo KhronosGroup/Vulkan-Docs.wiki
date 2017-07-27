@@ -6,7 +6,7 @@ Note that examples are usually expressed as a pipeline barrier, but events or su
 
 ##### First dispatch writes to a storage buffer, second dispatch reads from that storage buffer.
 
-```
+```c
 vkCmdDispatch(...);
 
 VkMemoryBarrier memoryBarrier = {
