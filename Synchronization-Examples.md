@@ -275,7 +275,7 @@ vkCmdDispatch(...);
 
 ##### Draw writes to a depth attachment. Dispatch samples from that image.
 
-Note that color attachment write is NOT in the fragment shader, it has its own dedicated pipeline stage!
+Note that depth attachment write is NOT in the fragment shader, it has its own dedicated pipeline stage!
 
 ```c
 vkCmdDraw(...);
