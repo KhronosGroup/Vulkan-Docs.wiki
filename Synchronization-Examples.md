@@ -308,7 +308,7 @@ vkCmdDispatch(...);
 
 Many graphics to graphics dependencies can be expressed as a subpass dependency within a render pass, which is usually more efficient than a pipeline barrier or event. Where this is possible in the below, the example is expressed in terms of a subpass dependency.
 
-##### First draw writes to a depth attachment. Second draw reads from is as an input attachment in the fragment shader.
+##### First draw writes to a depth attachment. Second draw reads from it as an input attachment in the fragment shader.
 
 ```c
 // Set this to the index in VkRenderPassCreateInfo::pAttachments where the depth image is described.
