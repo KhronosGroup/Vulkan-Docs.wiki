@@ -185,7 +185,7 @@ vkCmdPipelineBarrier(
 
 ... // Render pass setup etc.
 
-vkCmdDraw(...);
+vkCmdDrawIndirect(...);
 ```
 
 ##### Dispatch writes into a storage image. Draw samples that image in a fragment shader.
