@@ -663,7 +663,7 @@ vkQueuePresentKHR(..., &presentInfo);
 
 ##### Multiple Queues
 
-If the present queue is a different queue to the queue where rendering is done, a queue ownership transfer must additionally be performed between the two queues at both acquire and present time, which requires additional synchronization.
+If the present queue is a different queue from the queue where rendering is done, a queue ownership transfer must additionally be performed between the two queues at both acquire and present time, which requires additional synchronization.
 
 Render pass setup:
 ```c
