@@ -237,7 +237,7 @@ vkCmdPipelineBarrier(
 
 ... // Render pass setup etc.
 
-vkCmdDraw(...);
+vkCmdDrawIndirect(...);
 ```
 
 
