@@ -27,7 +27,7 @@ vkCmdDispatch(...);
 
 ##### First dispatch reads from a storage buffer, second dispatch writes to that storage buffer.
 
-WAR hazards don't need a memory barrier between them - execution barriers are sufficient.
+WAR hazards don't need a memory barrier between them - execution barriers are sufficient. A pipeline barrier or event without a memory barrier is an execution-only dependency.
 
 ```c
 vkCmdDispatch(...);
@@ -524,7 +524,8 @@ vkCmdDraw(...);
 
 ##### First draw samples a texture in the fragment shader. Second draw writes to that texture as a color attachment.
 
-This is a WAR hazard, which you would usually only need an execution dependency for. In this case you still need a memory barrier to do a layout transition, but you don't need an access types in the src access mask. The layout transition itself is considered a write operation, so you do need the destination access mask to be correct - or there would be a WAW hazard between the layout transition and the color attachment write.
+This is a WAR hazard, which you would usually only need an execution dependency for - meaning you wouldn't need to supply any memory barriers. In this case you still need a memory barrier to do a layout transition though, but you don't need any access types in the src access mask. The layout transition itself is considered a write operation though, so you do need the destination access mask to be correct - or there would be a WAW hazard between the layout transition and the color attachment write.
+
 ```c
 vkCmdDraw(...);
 
