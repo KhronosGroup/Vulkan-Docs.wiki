@@ -1374,6 +1374,7 @@ vkCmdPipelineBarrier(
 
 # TODO
 
+* Dynamic upload examples (e.g. per-frame uniforms)
 * Transfer read-back examples
 * More external subpass examples?
 * Event example?
