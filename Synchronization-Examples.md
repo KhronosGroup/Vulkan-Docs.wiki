@@ -553,6 +553,471 @@ vkCmdPipelineBarrier(
 vkCmdDraw(...);
 ```
 
+
+
+# Transfer Dependencies
+
+
+#### Upload data from the CPU to a vertex buffer
+
+##### Discrete Host and Device Memory
+
+If there is a memory type with "HOST_VISIBLE" and not "DEVICE_LOCAL", and
+a separate type with "DEVICE_LOCAL" on, then use the following setup path.
+UMA systems are described in the next code block, though this code will work
+on such systems at the cost of additional memory overhead.
+
+Setup:
+```c
+// Data and size of that data
+const uint32_t vertexDataSize = ... ;
+const void* pData = ... ;
+
+// Create a staging buffer for upload
+VkBufferCreateInfo stagingCreateInfo = {
+    ...
+    .size = vertexDataSize,
+    .usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
+    ... };
+
+VkBuffer stagingBuffer;
+vkCreateBuffer(device, &stagingCreateInfo, NULL, &stagingBuffer);
+
+// Create the vertex buffer
+VkBufferCreateInfo vertexCreateInfo = {
+    ...
+    .size = vertexDataSize,
+    .usage = VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
+    ... };
+
+VkBuffer vertexBuffer;
+vkCreateBuffer(device, &stagingCreateInfo, NULL, &vertexBuffer);
+
+...
+
+// Allocate and memory bind memory for these buffers.
+// Ensure that the staging buffer uses a memory type that has
+// VK_MEMORY_PROPERTY_HOST_VISIBLE property and doesn't have
+// VK_MEMORY_PROPERTY_DEVICE_LOCAL.
+// The vertex buffer memory should be the opposite - it should include
+// VK_MEMORY_PROPERTY_DEVICE_LOCAL and should not have
+// VK_MEMORY_PROPERTY_HOST_VISIBLE.
+// Use the example code documented in the description of
+// VkPhysicalDeviceMemoryProperties:
+// https://www.khronos.org/registry/vulkan/specs/1.0/man/html/VkPhysicalDeviceMemoryProperties.html
+
+...
+
+// Map the staging buffers - if you plan to re-use these (which you should),
+// keep them mapped.
+// Ideally just map the whole range at once as well.
+
+void* stagingData;
+
+vkMapMemory(
+    ...
+    stagingMemory,
+    stagingMemoryOffset,
+    vertexDataSize,
+    0,
+    &stagingData);
+
+// Write data directly into the mapped pointer
+fread(stagingData, vertexDataSize, 1, vertexFile);
+
+// Flush the memory range
+// If the memory type of stagingMemory includes VK_MEMORY_PROPERTY_HOST_COHERENT, skip this step
+
+// Align to the VkPhysicalDeviceProperties::nonCoherentAtomSize
+uint32_t alignedSize = (vertexDataSize-1) - ((vertexDataSize-1) % nonCoherentAtomSize) + nonCoherentAtomSize;
+
+// Setup the range 
+VkMappedMemoryRange stagingRange = {
+    ...
+    .memory = stagingMemory,
+    .offset = stagingMemoryOffset,
+    .size   = alignedSize};
+
+// Flush the range
+vkFlushMappedMemoryRanges(device, 1, &stagingRange);
+```
+
+Command Buffer Recording and Submission for a unified transfer/graphics
+queue:
+```c
+vkBeginCommandBuffer(...);
+
+// Submission guarantees the host write being complete, as per
+// https://www.khronos.org/registry/vulkan/specs/1.0/html/vkspec.html#synchronization-submission-host-writes
+// So no need for a barrier before the transfer
+
+// Copy the staging buffer contents to the vertex buffer
+VkBufferCopy vertexCopyRegion = {
+    .srcOffset = stagingMemoryOffset,
+    .dstOffset = vertexMemoryOffset,
+    .size      = vertexDataSize};
+
+vkCmdCopyBuffer(
+    commandBuffer,
+    stagingBuffer,
+    vertexBuffer,
+    1,
+    &vertexCopyRegion);
+
+
+// If the graphics queue and transfer queue are the same queue
+if (isUnifiedGraphicsAndTransferQueue)
+{
+    // If there is a semaphore signal + wait between this being submitted and
+    // the vertex buffer being used, then skip this pipeline barrier.
+
+    // Pipeline barrier before using the vertex data
+    // Note that this can apply to all buffers uploaded in the same way, so
+    // ideally batch all copies before this.
+    VkMemoryBarrier memoryBarrier = {
+        ...
+        .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,                           
+        .dstAccessMask = VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT};
+      
+    vkCmdPipelineBarrier(
+        ...
+        VK_PIPELINE_STAGE_TRANSFER_BIT ,      // srcStageMask
+        VK_PIPELINE_STAGE_VERTEX_INPUT_BIT,   // dstStageMask
+        1,                                    // memoryBarrierCount
+        &memoryBarrier,                       // pMemoryBarriers
+        ...);
+
+        
+    vkEndCommandBuffer(...);
+
+    vkQueueSubmit(unifiedQueue, ...);
+}
+else
+{
+    // Pipeline barrier to start a queue ownership transfer after the copy
+    VkBufferMemoryBarrier bufferMemoryBarrier = {
+        ...
+        .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,                           
+        .dstAccessMask = 0,
+        .srcQueueFamilyIndex = transferQueueFamilyIndex,
+        .dstQueueFamilyIndex = graphicsQueueFamilyIndex,
+        .buffer = vertexBuffer,
+        ...};
+
+    vkCmdPipelineBarrier(
+        ...
+        VK_PIPELINE_STAGE_TRANSFER_BIT ,      // srcStageMask
+        VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, // dstStageMask
+        1,                                    // bufferMemoryBarrierCount
+        &bufferMemoryBarrier,                 // pBufferMemoryBarriers
+        ...);
+
+        
+    vkEndCommandBuffer(...);
+
+    // Ensure a semaphore is signalled here which will be waited on by the graphics queue.
+    vkQueueSubmit(transferQueue, ...);
+
+    // Record a command buffer for the graphics queue.
+    vkBeginCommandBuffer(...);
+
+    // Pipeline barrier before using the vertex buffer, after finalising the ownership transfer
+    VkBufferMemoryBarrier bufferMemoryBarrier = {
+        ...
+        .srcAccessMask = 0,                           
+        .dstAccessMask = VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT,
+        .srcQueueFamilyIndex = transferQueueFamilyIndex,
+        .dstQueueFamilyIndex = graphicsQueueFamilyIndex,
+        .buffer = vertexBuffer,
+        ...};
+
+    vkCmdPipelineBarrier(
+        ...
+        VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,    // srcStageMask
+        VK_PIPELINE_STAGE_VERTEX_INPUT_BIT,   // dstStageMask
+        ...
+        1,                                    // bufferMemoryBarrierCount
+        &bufferMemoryBarrier,                 // pBufferMemoryBarriers
+        ...);
+
+        
+    vkEndCommandBuffer(...);
+
+    vkQueueSubmit(graphicsQueue, ...);
+}
+```
+
+##### Unified Memory
+
+For UMA systems, you can use the above, but it will use less memory if you
+avoid the staging buffer for these systems, as per the following setup.
+There is no need to perform any device-side synchronization assuming the
+first commands that use it are submitted *after* the upload (rather than
+using VkEvents, which are not recommended, and not described here).
+
+Setup:
+```c
+// Data and size of that data
+const uint32_t vertexDataSize = ... ;
+const void* pData = ... ;
+
+// Create the vertex buffer
+VkBufferCreateInfo vertexCreateInfo = {
+    ...
+    .size = vertexDataSize,
+    .usage = VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
+    ... };
+
+VkBuffer vertexBuffer;
+vkCreateBuffer(device, &stagingCreateInfo, NULL, &vertexBuffer);
+
+...
+
+// Allocate and memory bind memory for this buffer.
+// It should use a memory type that includes HOST_VISIBLE, and ideally also
+// DEVICE_LOCAL if available.
+// Use the example code documented in the description of
+// VkPhysicalDeviceMemoryProperties:
+// https://www.khronos.org/registry/vulkan/specs/1.0/man/html/VkPhysicalDeviceMemoryProperties.html
+
+...
+
+// Map the staging buffers - if you plan to re-use these (which you should),
+// keep them mapped.
+// Ideally just map the whole range at once as well.
+
+void* stagingData;
+
+vkMapMemory(
+    ...
+    stagingMemory,
+    stagingMemoryOffset,
+    vertexDataSize,
+    0,
+    &stagingData);
+
+// Write data directly into the mapped pointer
+fread(stagingData, vertexDataSize, 1, vertexFile);
+
+// Flush the memory range
+// If the memory type of stagingMemory includes VK_MEMORY_PROPERTY_HOST_COHERENT, skip this step
+
+// Align to the VkPhysicalDeviceProperties::nonCoherentAtomSize
+uint32_t alignedSize = (vertexDataSize-1) - ((vertexDataSize-1) % nonCoherentAtomSize) + nonCoherentAtomSize;
+
+// Setup the range 
+VkMappedMemoryRange stagingRange = {
+    ...
+    .memory = stagingMemory,
+    .offset = stagingMemoryOffset,
+    .size   = alignedSize};
+
+// Flush the range
+vkFlushMappedMemoryRanges(device, 1, &stagingRange);
+```
+
+#### Upload data from the CPU to an image sampled in a fragment shader
+
+This path is universal to both UMA and discrete systems, as images should be
+converted to optimal tiling on upload.
+
+Setup:
+```c
+// Data and size of that data
+const uint32_t imageDataSize = ... ;
+
+// Create a staging buffer for upload
+VkBufferCreateInfo stagingCreateInfo = {
+    ...
+    .size = imageDataSize,
+    .usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
+    ... };
+
+VkBuffer stagingBuffer;
+vkCreateBuffer(device, &stagingCreateInfo, NULL, &stagingBuffer);
+
+// Create the sampled image
+VkImageCreateInfo imageCreateInfo = {
+    ...
+    // Set the dimensions for the image as appropriate
+    .tiling = VK_IMAGE_TILING_OPTIMAL,
+    .usage  = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
+    ... };
+
+VkImage image;
+vkCreateImage(device, &imageCreateInfo, NULL, &image);
+
+...
+
+// Allocate and memory bind memory for these resources.
+// Ensure that the staging buffer uses a memory type that has
+// VK_MEMORY_PROPERTY_HOST_VISIBLE property and doesn't have
+// VK_MEMORY_PROPERTY_DEVICE_LOCAL.
+// The image memory should be the opposite - it should include
+// VK_MEMORY_PROPERTY_DEVICE_LOCAL and should not have
+// VK_MEMORY_PROPERTY_HOST_VISIBLE.
+// Use the example code documented in the description of
+// VkPhysicalDeviceMemoryProperties:
+// https://www.khronos.org/registry/vulkan/specs/1.0/man/html/VkPhysicalDeviceMemoryProperties.html
+
+...
+
+// Map the staging buffers - if you plan to re-use these (which you should),
+// keep them mapped.
+// Ideally just map the whole range at once as well.
+
+void* stagingData;
+
+vkMapMemory(
+    ...
+    stagingMemory,
+    stagingMemoryOffset,
+    imageDataSize,
+    0,
+    &stagingData);
+
+// Write data directly into the mapped pointer
+fread(stagingData, imageDataSize, 1, imageFile);
+
+// Flush the memory range
+// If the memory type of stagingMemory includes VK_MEMORY_PROPERTY_HOST_COHERENT, skip this step
+
+// Align to the VkPhysicalDeviceProperties::nonCoherentAtomSize
+uint32_t alignedSize = (imageDataSize-1) - ((imageDataSize-1) % nonCoherentAtomSize) + nonCoherentAtomSize;
+
+// Setup the range 
+VkMappedMemoryRange stagingRange = {
+    ...
+    .memory = stagingMemory,
+    .offset = stagingMemoryOffset,
+    .size   = alignedSize};
+
+// Flush the range
+vkFlushMappedMemoryRanges(device, 1, &stagingRange);
+```
+
+Command Buffer Recording and Submission:
+```c
+vkBeginCommandBuffer(...);
+
+// Submission guarantees the host write being complete, as per
+// https://www.khronos.org/registry/vulkan/specs/1.0/html/vkspec.html#synchronization-submission-host-writes
+// So no need for a barrier before the transfer for that purpose, but one is
+// required for the image layout changes.
+
+// Pipeline barrier before the copy to perform a layout transition
+VkImageMemoryBarrier preCopyMemoryBarrier = {
+    ...
+    .srcAccessMask = 0,                           
+    .dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
+    .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED,
+    .newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+    .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+    .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+    .image = image,
+    .subresourceRange = ... }; // Transition as much of the image as you can at once.
+  
+vkCmdPipelineBarrier(
+    ...
+    VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, // srcStageMask
+    VK_PIPELINE_STAGE_TRANSFER_BIT,    // dstStageMask
+    ...
+    1,                                 // imageMemoryBarrierCount
+    &preCopyMemoryBarrier,             // pImageMemoryBarriers
+    ...);
+    
+
+// Setup copies for the all regions required (should be batched into a single call where possible)
+vkCmdCopyBufferToImage(
+    commandBuffer,
+    stagingBuffer,
+    image,
+    ... };
+
+// If the graphics queue and transfer queue are the same queue
+if (isUnifiedGraphicsAndTransferQueue)
+{
+    // Pipeline barrier before using the vertex data
+    VkImageMemoryBarrier postCopyMemoryBarrier = {
+        ...
+        .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,                           
+        .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
+        .oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+        .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+        .srcQueueFamilyIndex = transferQueueFamilyIndex,
+        .dstQueueFamilyIndex = graphicsQueueFamilyIndex,
+        .image = image,
+        .subresourceRange = ... }; // Transition as much of the image as you can at once.
+      
+    vkCmdPipelineBarrier(
+        ...
+        VK_PIPELINE_STAGE_TRANSFER_BIT ,       // srcStageMask
+        VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, // dstStageMask
+        ...
+        1,                                     // imageMemoryBarrierCount
+        &postCopyMemoryBarrier,                // pImageMemoryBarriers
+        ...);
+        
+    vkEndCommandBuffer(...);
+
+    vkQueueSubmit(unifiedQueue, ...);
+}
+else
+{
+    // Pipeline barrier before using the vertex data
+    VkImageMemoryBarrier postCopyMemoryBarrier = {
+        ...
+        .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,                           
+        .dstAccessMask = 0,
+        .oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+        .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+        .srcQueueFamilyIndex = transferQueueFamilyIndex,
+        .dstQueueFamilyIndex = graphicsQueueFamilyIndex,
+        .image = image,
+        .subresourceRange = ... }; // Transition as much of the image as you can at once.
+      
+    vkCmdPipelineBarrier(
+        ...
+        VK_PIPELINE_STAGE_TRANSFER_BIT ,       // srcStageMask
+        VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,  // dstStageMask
+        ...
+        1,                                     // imageMemoryBarrierCount
+        &postCopyMemoryBarrier,                // pImageMemoryBarriers
+        ...);
+        
+    vkEndCommandBuffer(...);
+
+    vkQueueSubmit(transferQueue, ...);
+    
+    vkBeginCommandBuffer(...);
+
+    // Pipeline barrier before using the vertex data
+    VkImageMemoryBarrier postCopyMemoryBarrier = {
+        ...
+        .srcAccessMask = 0,                           
+        .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
+        .oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+        .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+        .srcQueueFamilyIndex = transferQueueFamilyIndex,
+        .dstQueueFamilyIndex = graphicsQueueFamilyIndex,
+        .image = image,
+        .subresourceRange = ... }; // Transition as much of the image as you can at once.
+      
+    vkCmdPipelineBarrier(
+        ...
+        VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,     // srcStageMask
+        VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, // dstStageMask
+        ...
+        1,                                     // imageMemoryBarrierCount
+        &postCopyMemoryBarrier,                // pImageMemoryBarriers
+        ...);
+        
+    vkEndCommandBuffer(...);
+
+    vkQueueSubmit(graphicsQueue, ...);
+}
+```
+
 # Interactions with semaphores
 
 If you have a dependency where the two commands being synchronized have a semaphore signal/wait between them, the additional synchronization done by pipeline barriers/events/subpass dependencies can be reduced or removed. Only parameters affected by the presence of the semaphore dependency are listed
@@ -909,7 +1374,7 @@ vkCmdPipelineBarrier(
 
 # TODO
 
-* Transfer dependencies
+* Transfer read-back examples
 * More external subpass examples?
 * Event example?
 * External dependencies
