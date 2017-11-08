@@ -198,7 +198,7 @@ VkImageMemoryBarrier imageMemoryBarrier = {
   .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
   .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
   .oldLayout = VK_IMAGE_LAYOUT_GENERAL,
-  .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_OPTIMAL
+  .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
   /* .image and .subresourceRange should identify image subresource accessed */};
 
 vkCmdPipelineBarrier(
@@ -257,7 +257,7 @@ VkImageMemoryBarrier imageMemoryBarrier = {
   .srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
   .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
   .oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-  .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_OPTIMAL
+  .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
   /* .image and .subresourceRange should identify image subresource accessed */};
   
 vkCmdPipelineBarrier(
@@ -287,7 +287,7 @@ VkImageMemoryBarrier imageMemoryBarrier = {
   .srcAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
   .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
   .oldLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-  .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_OPTIMAL
+  .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
   /* .image and .subresourceRange should identify image subresource accessed */};
   
 vkCmdPipelineBarrier(
@@ -310,7 +310,7 @@ Many graphics to graphics dependencies can be expressed as a subpass dependency 
 
 ##### First draw writes to a depth attachment. Second draw reads from it as an input attachment in the fragment shader.
 
-The transition from DEPTH_ATTACHMENT_OPTIMAL to VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL happens automatically as part of executing the render pass.
+The transition from VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL to VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL happens automatically as part of executing the render pass.
 
 ```c
 // Set this to the index in VkRenderPassCreateInfo::pAttachments where the depth image is described.
@@ -330,7 +330,7 @@ subpasses[0] = {
     
 VkAttachmentReference depthAsInputAttachment = {
     .attachment = depthAttachmentIndex,
-    .layout     = VK_IMAGE_LAYOUT_SHADER_READ_OPTIMAL};
+    .layout     = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
 
 // Subpass containing second draw
 subpasses[1] = {
@@ -384,7 +384,7 @@ VkImageMemoryBarrier imageMemoryBarrier = {
   .srcAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
   .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
   .oldLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-  .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_OPTIMAL
+  .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
   /* .image and .subresourceRange should identify image subresource accessed */};
   
 vkCmdPipelineBarrier(
@@ -424,7 +424,7 @@ subpasses[0] = {
     
 VkAttachmentReference colorAsInputAttachment = {
     .attachment = colorAttachmentIndex,
-    .layout     = VK_IMAGE_LAYOUT_SHADER_READ_OPTIMAL};
+    .layout     = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
 
 // Subpass containing second draw
 subpasses[1] = {
@@ -476,7 +476,7 @@ VkImageMemoryBarrier imageMemoryBarrier = {
   .srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
   .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
   .oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-  .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_OPTIMAL
+  .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
   /* .image and .subresourceRange should identify image subresource accessed */};
   
 vkCmdPipelineBarrier(
@@ -505,7 +505,7 @@ VkImageMemoryBarrier imageMemoryBarrier = {
   .srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
   .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
   .oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-  .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_OPTIMAL
+  .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
   /* .image and .subresourceRange should identify image subresource accessed */};
   
 vkCmdPipelineBarrier(
@@ -535,7 +535,7 @@ VkImageMemoryBarrier imageMemoryBarrier = {
   ...
   .srcAccessMask = 0,
   .dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
-  .oldLayout = VK_IMAGE_LAYOUT_SHADER_READ_OPTIMAL,
+  .oldLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
   .newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
   /* .image and .subresourceRange should identify image subresource accessed */};
   
@@ -769,7 +769,7 @@ VkBufferCreateInfo vertexCreateInfo = {
     ... };
 
 VkBuffer vertexBuffer;
-vkCreateBuffer(device, &stagingCreateInfo, NULL, &vertexBuffer);
+vkCreateBuffer(device, &vertexCreateInfo, NULL, &vertexBuffer);
 
 ...
 
@@ -782,38 +782,40 @@ vkCreateBuffer(device, &stagingCreateInfo, NULL, &vertexBuffer);
 
 ...
 
-// Map the staging buffers - if you plan to re-use these (which you should),
-// keep them mapped.
-// Ideally just map the whole range at once as well.
+// Map the vertex buffer
 
-void* stagingData;
+void* vertexData;
 
 vkMapMemory(
     ...
-    stagingMemory,
-    stagingMemoryOffset,
+    vertexMemory,
+    vertexMemoryOffset,
     vertexDataSize,
     0,
-    &stagingData);
+    &vertexData);
 
 // Write data directly into the mapped pointer
-fread(stagingData, vertexDataSize, 1, vertexFile);
+fread(vertexData, vertexDataSize, 1, vertexFile);
 
 // Flush the memory range
-// If the memory type of stagingMemory includes VK_MEMORY_PROPERTY_HOST_COHERENT, skip this step
+// If the memory type of vertexMemory includes VK_MEMORY_PROPERTY_HOST_COHERENT, skip this step
 
 // Align to the VkPhysicalDeviceProperties::nonCoherentAtomSize
 uint32_t alignedSize = (vertexDataSize-1) - ((vertexDataSize-1) % nonCoherentAtomSize) + nonCoherentAtomSize;
 
 // Setup the range 
-VkMappedMemoryRange stagingRange = {
+VkMappedMemoryRange vertexRange = {
     ...
-    .memory = stagingMemory,
-    .offset = stagingMemoryOffset,
+    .memory = vertexMemory,
+    .offset = vertexMemoryOffset,
     .size   = alignedSize};
 
 // Flush the range
 vkFlushMappedMemoryRanges(device, 1, &stagingRange);
+
+// You may want to skip this if you're going to modify the
+// data again
+vkUnmapMemory(device, vertexMemory);
 ```
 
 #### Upload data from the CPU to an image sampled in a fragment shader
@@ -944,8 +946,8 @@ if (isUnifiedGraphicsAndTransferQueue)
         .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
         .oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
         .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-        .srcQueueFamilyIndex = transferQueueFamilyIndex,
-        .dstQueueFamilyIndex = graphicsQueueFamilyIndex,
+        .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+        .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
         .image = image,
         .subresourceRange = ... }; // Transition as much of the image as you can at once.
       
