@@ -811,7 +811,7 @@ VkMappedMemoryRange vertexRange = {
     .size   = alignedSize};
 
 // Flush the range
-vkFlushMappedMemoryRanges(device, 1, &stagingRange);
+vkFlushMappedMemoryRanges(device, 1, &vertexRange);
 
 // You may want to skip this if you're going to modify the
 // data again
