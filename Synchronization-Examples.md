@@ -591,7 +591,7 @@ VkBufferCreateInfo vertexCreateInfo = {
     ... };
 
 VkBuffer vertexBuffer;
-vkCreateBuffer(device, &stagingCreateInfo, NULL, &vertexBuffer);
+vkCreateBuffer(device, &vertexCreateInfo, NULL, &vertexBuffer);
 
 ...
 
