@@ -1123,8 +1123,6 @@ vkCmdDispatch(...);
 
 ##### Dependency between images where a layout transition is required, expressed after the semaphore signal
 
-This example assumes that whatever stages are in dstStageMask are included in the VkSubmitInfo::pWaitDstStageMask defined for the relevant semaphore wait operation - otherwise this modification does not apply.
-
 ```c
 vkCmdDispatch(...);
 
@@ -1142,6 +1140,10 @@ vkCmdPipelineBarrier(
 
 vkCmdDispatch(...);
 ```
+
+The stages used in srcAccessMask must: be equal to (or logically earlier than) the values in VkSubmitInfo::pWaitDstStageMask defined for the relevant semaphore wait operation, otherwise
+the barrier is not guaranteed to occur after the semaphore wait.
+In this example, we're assuming the relevant pWaitDstStageMask value is equal to `VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT`.
 
 # Swapchain Image Acquire and Present
 
