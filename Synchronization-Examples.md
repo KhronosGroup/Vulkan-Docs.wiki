@@ -1141,8 +1141,7 @@ vkCmdPipelineBarrier(
 vkCmdDispatch(...);
 ```
 
-The stages used in srcAccessMask must: be equal to (or logically earlier than) the values in VkSubmitInfo::pWaitDstStageMask defined for the relevant semaphore wait operation, otherwise
-the barrier is not guaranteed to occur after the semaphore wait.
+The stages used in srcAccessMask must: be equal to (or logically later than) the values in VkSubmitInfo::pWaitDstStageMask defined for the relevant semaphore wait operation, otherwise the barrier is not guaranteed to occur after the semaphore wait.
 In this example, we're assuming the relevant pWaitDstStageMask value is equal to `VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT`.
 
 # Swapchain Image Acquire and Present
