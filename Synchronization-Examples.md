@@ -1087,6 +1087,53 @@ else
 }
 ```
 
+
+#### CPU read back of data written by a compute shader
+
+This example shows the steps required to get data written to a buffer by a compute shader, back to the CPU.
+
+```
+vkCmdDispatch(...);
+
+VkMemoryBarrier memoryBarrier = {
+  ...
+  VK_ACCESS_SHADER_WRITE_BIT,   // srcAccessMask
+  VK_ACCESS_HOST_READ_BIT};     // dstAccessMask
+
+vkCmdPipelineBarrier(
+    ...
+    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // srcStageMask
+    VK_PIPELINE_STAGE_HOST_BIT,           // dstStageMask
+    1,                                    // memoryBarrierCount
+    &memoryBarrier,                       // pMemoryBarriers
+    ...);
+
+vkEndCommandBuffer(...);
+
+vkQueueSubmit(..., fence); // Submit the command buffer with a fence
+
+```
+
+The GPU will take time to process, so this should be pipelined with other resource management (e.g. swapchain images):
+
+```
+vkWaitForFences(fence);
+
+// If the memory is host coherent, skip this step - otherwise invalidation is necessary
+if (memoryIsNotHostCoherent) {
+    VkMappedMemoryRange mappedMemoryRange = {
+        ...
+        mappedMemory,       // Mapped pointer to the VkDeviceMemory allocation backing the buffer.
+        ...
+    } VkMappedMemoryRange;
+    
+    vkInvalidateMappedMemoryRanges(..., 1, &mappedMemoryRange);
+}
+
+// Read values back from the mapped pointer
+value = mappedMemory[...];
+```
+
 # Interactions with semaphores
 
 If you have a dependency where the two commands being synchronized have a semaphore signal/wait between them, the additional synchronization done by pipeline barriers/events/subpass dependencies can be reduced or removed. Only parameters affected by the presence of the semaphore dependency are listed
@@ -1445,7 +1492,6 @@ vkCmdPipelineBarrier(
 # TODO
 
 * Dynamic upload examples (e.g. per-frame uniforms)
-* Transfer read-back examples
 * More external subpass examples?
 * Event example?
 * External dependencies
