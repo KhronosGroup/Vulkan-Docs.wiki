@@ -1034,7 +1034,7 @@ if (isUnifiedGraphicsAndTransferQueue)
 else
 {
     // Pipeline barrier before using the vertex data
-    VkImageMemoryBarrier postCopyMemoryBarrier = {
+    VkImageMemoryBarrier postCopyTransferMemoryBarrier = {
         ...
         .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,                           
         .dstAccessMask = 0,
@@ -1051,7 +1051,7 @@ else
         VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,  // dstStageMask
         ...
         1,                                     // imageMemoryBarrierCount
-        &postCopyMemoryBarrier,                // pImageMemoryBarriers
+        &postCopyTransferMemoryBarrier,        // pImageMemoryBarriers
         ...);
         
     vkEndCommandBuffer(...);
@@ -1061,7 +1061,7 @@ else
     vkBeginCommandBuffer(...);
 
     // Pipeline barrier before using the vertex data
-    VkImageMemoryBarrier postCopyMemoryBarrier = {
+    VkImageMemoryBarrier postCopyGraphicsMemoryBarrier = {
         ...
         .srcAccessMask = 0,                           
         .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
@@ -1078,7 +1078,7 @@ else
         VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, // dstStageMask
         ...
         1,                                     // imageMemoryBarrierCount
-        &postCopyMemoryBarrier,                // pImageMemoryBarriers
+        &postCopyGraphicsMemoryBarrier,        // pImageMemoryBarriers
         ...);
         
     vkEndCommandBuffer(...);
