@@ -27,7 +27,7 @@ vkCmdDispatch(...);
 
 ##### First dispatch reads from a storage buffer, second dispatch writes to that storage buffer.
 
-WAR hazards don't need a memory barrier between them - execution barriers are sufficient. A pipeline barrier or event without a memory barrier is an execution-only dependency.
+Write-after-Read (WAR) hazards don't need a memory barrier between them - execution barriers are sufficient. A pipeline barrier or event without a memory barrier is an execution-only dependency.
 
 ```c
 vkCmdDispatch(...);
