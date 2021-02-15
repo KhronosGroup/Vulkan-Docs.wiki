@@ -1,3 +1,5 @@
+Note: This page hosts examples for the VK_KHR_synchronization2 APIs - examples for the original synchronization APIs are now hosted here: https://github.com/KhronosGroup/Vulkan-Docs/wiki/Synchronization-Examples-(Legacy-synchronization-APIs)
+
 Synchronization in Vulkan can be confusing. It takes a lot of time to understand, and even then it's easy to trip up on small details. Most common use of Vulkan synchronization can be boiled down to a handful of use cases though, and this page lists a number of examples. May expand this in future to include other questions about synchronization.
 
 Note that examples are usually expressed as a pipeline barrier, but events or subpass dependencies can be used similarly.
@@ -9,35 +11,40 @@ Note that examples are usually expressed as a pipeline barrier, but events or su
 ```c
 vkCmdDispatch(...);
 
-VkMemoryBarrier memoryBarrier = {
+VkMemoryBarrier2KHR memoryBarrier = {
   ...
-  .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
-  .dstAccessMask = VK_ACCESS_SHADER_READ_BIT };
+  .srcStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR,
+  .srcAccessMask = VK_ACCESS_2_SHADER_WRITE_BIT_KHR,
+  .dstStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR,
+  .dstAccessMask = VK_ACCESS_2_SHADER_READ_BIT_KHR };
 
-vkCmdPipelineBarrier(
+vkCmdPipelineBarrier2KHR(
     ...
-    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // srcStageMask
-    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // dstStageMask
-    1,                                    // memoryBarrierCount
-    &memoryBarrier,                       // pMemoryBarriers
+    1,              // memoryBarrierCount
+    &memoryBarrier, // pMemoryBarriers
     ...);
-    
+
 vkCmdDispatch(...);
 ```
 
 ##### First dispatch reads from a storage buffer, second dispatch writes to that storage buffer.
 
-Write-after-Read (WAR) hazards don't need a memory barrier between them - execution barriers are sufficient. A pipeline barrier or event without a memory barrier is an execution-only dependency.
+WAR hazards don't need a memory barrier between them - execution barriers are sufficient. A pipeline barrier or event without a memory barrier is an execution-only dependency.
 
 ```c
 vkCmdDispatch(...);
 
-vkCmdPipelineBarrier(
+VkMemoryBarrier2KHR memoryBarrier = {
+  ...
+  .srcStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR,
+  .dstStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR };
+
+vkCmdPipelineBarrier2KHR(
     ...
-    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // srcStageMask
-    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // dstStageMask
+    1,              // memoryBarrierCount
+    &memoryBarrier, // pMemoryBarriers
     ...);
-    
+
 vkCmdDispatch(...);
 ```
 
@@ -47,19 +54,19 @@ vkCmdDispatch(...);
 vkCmdDispatch(...);
 
 // Storage image to storage image dependencies are always in GENERAL layout; no need for a layout transition
-VkMemoryBarrier memoryBarrier = {
+VkMemoryBarrier2KHR memoryBarrier = {
   ...
-  .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
-  .dstAccessMask = VK_ACCESS_SHADER_READ_BIT};
+  .srcStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR,
+  .srcAccessMask = VK_ACCESS_2_SHADER_WRITE_BIT_KHR,
+  .dstStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR,
+  .dstAccessMask = VK_ACCESS_2_SHADER_READ_BIT_KHR};
 
-vkCmdPipelineBarrier(
+vkCmdPipelineBarrier2KHR(
     ...
-    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // srcStageMask
-    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // dstStageMask
-    1,                                    // memoryBarrierCount
-    &memoryBarrier,                       // pMemoryBarriers
+    1,              // memoryBarrierCount
+    &memoryBarrier, // pMemoryBarriers
     ...);
-    
+
 vkCmdDispatch(...);
 ```
 
@@ -69,19 +76,19 @@ vkCmdDispatch(...);
 vkCmdDispatch(...);
 vkCmdDispatch(...);
 
-VkMemoryBarrier memoryBarrier = {
+VkMemoryBarrier2KHR memoryBarrier = {
   ...
-  .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
-  .dstAccessMask = VK_ACCESS_SHADER_READ_BIT };
+  .srcStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR,
+  .srcAccessMask = VK_ACCESS_2_SHADER_WRITE_BIT_KHR,
+  .dstStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR,
+  .dstAccessMask = VK_ACCESS_2_SHADER_READ_BIT_KHR };
 
-vkCmdPipelineBarrier(
+vkCmdPipelineBarrier2KHR(
     ...
-    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // srcStageMask
-    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // dstStageMask
-    1,                                    // memoryBarrierCount
-    &memoryBarrier,                       // pMemoryBarriers
+    1,              // memoryBarrierCount
+    &memoryBarrier, // pMemoryBarriers
     ...);
-    
+
 vkCmdDispatch(...);
 ```
 
@@ -93,19 +100,19 @@ Identical to previous example - global memory barrier covers all resources. Gene
 vkCmdDispatch(...);
 vkCmdDispatch(...);
 
-VkMemoryBarrier memoryBarrier = {
+VkMemoryBarrier2KHR memoryBarrier = {
   ...
-  .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
-  .dstAccessMask = VK_ACCESS_SHADER_READ_BIT };
+  .srcStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR,
+  .srcAccessMask = VK_ACCESS_2_SHADER_WRITE_BIT_KHR,
+  .dstStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR,
+  .dstAccessMask = VK_ACCESS_2_SHADER_READ_BIT_KHR };
 
-vkCmdPipelineBarrier(
+vkCmdPipelineBarrier2KHR(
     ...
-    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // srcStageMask
-    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // dstStageMask
-    1,                                    // memoryBarrierCount
-    &memoryBarrier,                       // pMemoryBarriers
+    1,              // memoryBarrierCount
+    &memoryBarrier, // pMemoryBarriers
     ...);
-    
+
 vkCmdDispatch(...);
 ```
 
@@ -118,17 +125,17 @@ Note that interactions with graphics should ideally be performed by using subpas
 ```c
 vkCmdDispatch(...);
 
-VkMemoryBarrier memoryBarrier = {
+VkMemoryBarrier2KHR memoryBarrier = {
   ...
-  .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
-  .dstAccessMask = VK_ACCESS_INDEX_READ_BIT };
+  .srcStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR,
+  .srcAccessMask = VK_ACCESS_2_SHADER_WRITE_BIT_KHR,
+  .dstStageMask = VK_PIPELINE_STAGE_2_INDEX_INPUT_BIT_KHR_KHR,
+  .dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT_KHR };
 
-vkCmdPipelineBarrier(
+vkCmdPipelineBarrier2KHR(
     ...
-    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // srcStageMask
-    VK_PIPELINE_STAGE_VERTEX_INPUT_BIT,   // dstStageMask
-    1,                                    // memoryBarrierCount
-    &memoryBarrier,                       // pMemoryBarriers
+    1,              // memoryBarrierCount
+    &memoryBarrier, // pMemoryBarriers
     ...);
 
 ... // Render pass setup etc.
@@ -142,18 +149,17 @@ vkCmdDraw(...);
 vkCmdDispatch(...);
 
 // Batch barriers where possible if it doesn't change how synchronization takes place
-VkMemoryBarrier memoryBarrier1 = {
+VkMemoryBarrier2KHR memoryBarrier = {
   ...
-  .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
-  .dstAccessMask = VK_ACCESS_INDEX_READ_BIT | VK_ACCESS_UNIFORM_READ_BIT};
+  .srcStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR,
+  .srcAccessMask = VK_ACCESS_2_SHADER_WRITE_BIT_KHR,
+  .dstStageMask = VK_PIPELINE_STAGE_2_INDEX_INPUT_BIT_KHR_KHR | VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR,
+  .dstAccessMask = VK_ACCESS_2_INDEX_READ_BIT_KHR | VK_ACCESS_2_UNIFORM_READ_BIT_KHR};
 
-vkCmdPipelineBarrier(
+vkCmdPipelineBarrier2KHR(
     ...
-    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // srcStageMask
-    VK_PIPELINE_STAGE_VERTEX_INPUT_BIT |
-    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // dstStageMask
-    1,                                    // memoryBarrierCount
-    &memoryBarrier1,                      // pMemoryBarriers
+    1,              // memoryBarrierCount
+    &memoryBarrier, // pMemoryBarriers
     ...);
 
 ... // Render pass setup etc.
@@ -170,17 +176,17 @@ vkCmdDispatch(...);
 ```c
 vkCmdDispatch(...);
 
-VkMemoryBarrier memoryBarrier = {
+VkMemoryBarrier2KHR memoryBarrier = {
   ...
-  .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
-  .dstAccessMask = VK_ACCESS_INDIRECT_COMMAND_READ_BIT };
+  .srcStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR,
+  .srcAccessMask = VK_ACCESS_2_SHADER_WRITE_BIT_KHR,
+  .dstStageMask = VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT_KHR,
+  .dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT_KHR };
 
-vkCmdPipelineBarrier(
+vkCmdPipelineBarrier2KHR(
     ...
-    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // srcStageMask
-    VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT,  // dstStageMask
-    1,                                    // memoryBarrierCount
-    &memoryBarrier,                       // pMemoryBarriers
+    1,              // memoryBarrierCount
+    &memoryBarrier, // pMemoryBarriers
     ...);
 
 ... // Render pass setup etc.
@@ -193,23 +199,22 @@ vkCmdDrawIndirect(...);
 ```c
 vkCmdDispatch(...);
 
-VkImageMemoryBarrier imageMemoryBarrier = {
+VkImageMemoryBarrier2KHR imageMemoryBarrier = {
   ...
-  .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
-  .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
+  .srcStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR,
+  .srcAccessMask = VK_ACCESS_2_SHADER_WRITE_BIT_KHR,
+  .dstStageMask = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT_KHR,
+  .dstAccessMask = VK_ACCESS_2_SHADER_READ_BIT_KHR,
   .oldLayout = VK_IMAGE_LAYOUT_GENERAL,
-  .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+  .newLayout = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL
   /* .image and .subresourceRange should identify image subresource accessed */};
 
-vkCmdPipelineBarrier(
+vkCmdPipelineBarrier2KHR(
     ...
-    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,  // srcStageMask
-    VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, // dstStageMask
-    ...
-    1,                                     // imageMemoryBarrierCount
-    &imageMemoryBarrier,                   // pImageMemoryBarriers
+    1,                          // imageMemoryBarrierCount
+    &imageMemoryBarrier,    // pImageMemoryBarriers
     ...);
-    
+
 
 ... // Render pass setup etc.
 
@@ -221,18 +226,17 @@ vkCmdDraw(...);
 ```c
 vkCmdDispatch(...);
 
-VkMemoryBarrier memoryBarrier = {
+VkMemoryBarrier2KHR memoryBarrier = {
   ...
-  .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
-  .dstAccessMask = VK_ACCESS_INDIRECT_COMMAND_READ_BIT | VK_ACCESS_UNIFORM_READ_BIT};
+  .srcStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR,
+  .srcAccessMask = VK_ACCESS_2_SHADER_WRITE_BIT_KHR,
+  .dstStageMask = VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT_KHR | VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT_KHR,
+  .dstAccessMask = VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT_KHR | VK_ACCESS_2_UNIFORM_READ_BIT_KHR};
 
-vkCmdPipelineBarrier(
+vkCmdPipelineBarrier2KHR(
     ...
-    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,    // srcStageMask
-    VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT | 
-      VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, // dstStageMask
-    1,                                       // memoryBarrierCount
-    &memoryBarrier,                          // pMemoryBarriers
+    1,              // memoryBarrierCount
+    &memoryBarrier, // pMemoryBarriers
     ...);
 
 ... // Render pass setup etc.
@@ -252,21 +256,20 @@ vkCmdDraw(...);
 
 ... // Render pass teardown etc.
 
-VkImageMemoryBarrier imageMemoryBarrier = {
+VkImageMemoryBarrier2KHR imageMemoryBarrier = {
   ...
-  .srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
-  .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
-  .oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-  .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+  .srcStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT_KHR,
+  .srcAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT_KHR,
+  .dstStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR,
+  .dstAccessMask = VK_ACCESS_2_SHADER_READ_BIT_KHR,
+  .oldLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
+  .newLayout = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL
   /* .image and .subresourceRange should identify image subresource accessed */};
-  
-vkCmdPipelineBarrier(
+
+vkCmdPipelineBarrier2KHR(
     ...
-    VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, // srcStageMask
-    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,          // dstStageMask
-    ...
-    1,                                             // imageMemoryBarrierCount
-    &imageMemoryBarrier,                           // pImageMemoryBarriers
+    1,                          // imageMemoryBarrierCount
+    &imageMemoryBarrier,    // pImageMemoryBarriers
     ...);
 
 vkCmdDispatch(...);
@@ -282,22 +285,20 @@ vkCmdDraw(...);
 
 ... // Render pass teardown etc.
 
-VkImageMemoryBarrier imageMemoryBarrier = {
+VkImageMemoryBarrier2KHR imageMemoryBarrier = {
   ...
-  .srcAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
-  .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
-  .oldLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-  .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+  .srcStageMask = VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT_KHR | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT_KHR,
+  .srcAccessMask = VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT_KHR,
+  .dstStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR,
+  .dstAccessMask = VK_ACCESS_2_SHADER_READ_BIT_KHR,
+  .oldLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
+  .newLayout = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL
   /* .image and .subresourceRange should identify image subresource accessed */};
-  
-vkCmdPipelineBarrier(
+
+vkCmdPipelineBarrier2KHR(
     ...
-    VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
-    VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,   // srcStageMask
-    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,        // dstStageMask
-    ...
-    1,                                           // imageMemoryBarrierCount
-    &imageMemoryBarrier,                         // pImageMemoryBarriers
+    1,                          // imageMemoryBarrierCount
+    &imageMemoryBarrier,    // pImageMemoryBarriers
     ...);
 
 vkCmdDispatch(...);
@@ -310,7 +311,7 @@ Many graphics to graphics dependencies can be expressed as a subpass dependency 
 
 ##### First draw writes to a depth attachment. Second draw reads from it as an input attachment in the fragment shader.
 
-The transition from VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL to VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL happens automatically as part of executing the render pass.
+The transition from VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL to VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL happens automatically as part of executing the render pass.
 
 ```c
 // Set this to the index in VkRenderPassCreateInfo::pAttachments where the depth image is described.
@@ -320,17 +321,17 @@ VkSubpassDescription subpasses[2];
 
 VkAttachmentReference depthAttachment = {
     .attachment = depthAttachmentIndex,
-    .layout     = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL};
+    .layout     = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL};
 
 // Subpass containing first draw
 subpasses[0] = {
     ...
     .pDepthStencilAttachment = &depthAttachment,
     ...};
-    
+
 VkAttachmentReference depthAsInputAttachment = {
     .attachment = depthAttachmentIndex,
-    .layout     = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+    .layout     = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL};
 
 // Subpass containing second draw
 subpasses[1] = {
@@ -338,7 +339,7 @@ subpasses[1] = {
     .inputAttachmentCount = 1,
     .pInputAttachments = &depthAsInputAttachment,
     ...};
-    
+
 VkSubpassDependency dependency = {
     .srcSubpass = 0,
     .dstSubpass = 1,
@@ -353,8 +354,8 @@ VkSubpassDependency dependency = {
 // If finalLayout does not match the layout of the attachment reference in the last subpass, there will be an implicit transition at the end.
 VkAttachmentDescription depthFramebufferAttachment = {
     ...
-    .initialLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-    .finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL};
+    .initialLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
+    .finalLayout = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL};
 
 VkRenderPassCreateInfo renderPassCreateInfo = {
     ...
@@ -379,22 +380,20 @@ vkCmdDraw(...);
 
 ... // First render pass teardown etc.
 
-VkImageMemoryBarrier imageMemoryBarrier = {
+VkImageMemoryBarrier2KHR imageMemoryBarrier = {
   ...
-  .srcAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
-  .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
-  .oldLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-  .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+  .srcStageMask = VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT_KHR | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT_KHR,
+  .srcAccessMask = VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT_KHR,
+  .dstStageMask = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT_KHR,
+  .dstAccessMask = VK_ACCESS_2_SHADER_READ_BIT_KHR,
+  .oldLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
+  .newLayout = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL
   /* .image and .subresourceRange should identify image subresource accessed */};
-  
-vkCmdPipelineBarrier(
+
+vkCmdPipelineBarrier2KHR(
     ...
-    VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
-    VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,   // srcStageMask
-    VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,       // dstStageMask
-    ...
-    1,                                           // imageMemoryBarrierCount
-    &imageMemoryBarrier,                         // pImageMemoryBarriers
+    1,                      // imageMemoryBarrierCount
+    &imageMemoryBarrier,    // pImageMemoryBarriers
     ...);
 
 ... // Second render pass setup etc.
@@ -413,7 +412,7 @@ VkSubpassDescription subpasses[2];
 
 VkAttachmentReference colorAttachment = {
     .attachment = colorAttachmentIndex,
-    .layout     = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL};
+    .layout     = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL};
 
 // Subpass containing first draw
 subpasses[0] = {
@@ -421,10 +420,10 @@ subpasses[0] = {
     .colorAttachmentCount = 1,
     .pColorAttachments = &colorAttachment,
     ...};
-    
+
 VkAttachmentReference colorAsInputAttachment = {
     .attachment = colorAttachmentIndex,
-    .layout     = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+    .layout     = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL};
 
 // Subpass containing second draw
 subpasses[1] = {
@@ -432,7 +431,7 @@ subpasses[1] = {
     .inputAttachmentCount = 1,
     .pInputAttachments = &colorAsInputAttachment,
     ...};
-    
+
 VkSubpassDependency dependency = {
     .srcSubpass = 0,
     .dstSubpass = 1,
@@ -446,8 +445,8 @@ VkSubpassDependency dependency = {
 // If finalLayout does not match the layout of the attachment reference in the last subpass, there will be an implicit transition at the end.
 VkAttachmentDescription colorFramebufferAttachment = {
     ...
-    .initialLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-    .finalLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+    .initialLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
+    .finalLayout = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL};
 
 VkRenderPassCreateInfo renderPassCreateInfo = {
     ...
@@ -471,21 +470,20 @@ vkCmdDraw(...);
 
 ... // First render pass teardown etc.
 
-VkImageMemoryBarrier imageMemoryBarrier = {
+VkImageMemoryBarrier2KHR imageMemoryBarrier = {
   ...
-  .srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
-  .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
-  .oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-  .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+  .srcStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT_KHR,
+  .srcAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT_KHR,
+  .dstStageMask = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT_KHR,
+  .dstAccessMask = VK_ACCESS_2_SHADER_READ_BIT_KHR,
+  .oldLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
+  .newLayout = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL
   /* .image and .subresourceRange should identify image subresource accessed */};
-  
-vkCmdPipelineBarrier(
+
+vkCmdPipelineBarrier2KHR(
     ...
-    VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, // srcStageMask
-    VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,         // dstStageMask
-    ...
-    1,                                             // imageMemoryBarrierCount
-    &imageMemoryBarrier,                           // pImageMemoryBarriers
+    1,                      // imageMemoryBarrierCount
+    &imageMemoryBarrier,    // pImageMemoryBarriers
     ...);
 
 ... // Second render pass setup etc.
@@ -500,18 +498,17 @@ vkCmdDraw(...);
 
 ... // First render pass teardown etc.
 
-VkImageMemoryBarrier imageMemoryBarrier = {
+VkImageMemoryBarrier2KHR imageMemoryBarrier = {
   ...
-  .srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
-  .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
-  .oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-  .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+  .srcStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT_KHR,
+  .srcAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT_KHR,
+  .dstStageMask = VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT_KHR,
+  .dstAccessMask = VK_ACCESS_2_SHADER_READ_BIT_KHR,
+  .oldLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
+  .newLayout = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL
   /* .image and .subresourceRange should identify image subresource accessed */};
-  
-vkCmdPipelineBarrier(
-    ...
-    VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, // srcStageMask
-    VK_PIPELINE_STAGE_VERTEX_SHADER_BIT,         // dstStageMask
+
+vkCmdPipelineBarrier2KHR(
     ...
     1,                                             // imageMemoryBarrierCount
     &imageMemoryBarrier,                           // pImageMemoryBarriers
@@ -531,21 +528,19 @@ vkCmdDraw(...);
 
 ... // First render pass teardown etc.
 
-VkImageMemoryBarrier imageMemoryBarrier = {
+VkImageMemoryBarrier2KHR imageMemoryBarrier = {
   ...
-  .srcAccessMask = 0,
-  .dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
-  .oldLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-  .newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
+  .srcStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT_KHR,
+  .dstStageMask = VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT_KHR,
+  .dstAccessMask = VK_ACCESS_2_SHADER_READ_BIT_KHR,
+  .oldLayout = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL,
+  .newLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL
   /* .image and .subresourceRange should identify image subresource accessed */};
-  
-vkCmdPipelineBarrier(
+
+vkCmdPipelineBarrier2KHR(
     ...
-    VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,         // srcStageMask
-    VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, // dstStageMask
-    ...
-    1,                                             // imageMemoryBarrierCount
-    &imageMemoryBarrier,                           // pImageMemoryBarriers
+    1,                      // imageMemoryBarrierCount
+    &imageMemoryBarrier,    // pImageMemoryBarriers
     ...);
 
 ... // Second render pass setup etc.
@@ -565,13 +560,13 @@ This example use a `VK_SUBPASS_EXTERNAL` subpass dependency to achieve both goal
 // We're using the depth buffer as a depth-stencil attachment
 VkAttachmentReference depthAttachment = {
     .attachment = 0,
-    .layout     = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL};
+    .layout     = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL};
 
 VkAttachmentDescription depthFramebufferAttachment = {
     ...
     .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR, // Want to clear the buffer at the start of the subpass
     .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED, // No need to preserve previous image contents
-    .finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL // When done, leave it in the layout used in the subpass (no transition at the end)
+    .finalLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL // When done, leave it in the layout used in the subpass (no transition at the end)
 };
 
 // Subpass using the depth-buffer
@@ -583,7 +578,7 @@ VkSubpassDescription subpass = {
 // Use an incoming subpass-dependency to ensure:
 // * Previous use of the depth-buffer is complete (execution dependency).
 // * WAW hazard is resolved (e.g. caches are flushed and invalidated so old and new writes are not re-ordered).
-// * Transition from UNDEFINED -> VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL happens-after previous `EARLY/LATE_FRAGMENT_TESTS` use.
+// * Transition from UNDEFINED -> VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL happens-after previous `EARLY/LATE_FRAGMENT_TESTS` use.
 // * Changes made to the image by the transition are accounted for by setting the appropriate dstAccessMask.
 VkSubpassDependency dependency = {
     .srcSubpass = VK_SUBPASS_EXTERNAL,
@@ -698,7 +693,7 @@ fread(stagingData, vertexDataSize, 1, vertexFile);
 // Align to the VkPhysicalDeviceProperties::nonCoherentAtomSize
 uint32_t alignedSize = (vertexDataSize-1) - ((vertexDataSize-1) % nonCoherentAtomSize) + nonCoherentAtomSize;
 
-// Setup the range 
+// Setup the range
 VkMappedMemoryRange stagingRange = {
     ...
     .memory = stagingMemory,
@@ -741,76 +736,71 @@ if (isUnifiedGraphicsAndTransferQueue)
     // Pipeline barrier before using the vertex data
     // Note that this can apply to all buffers uploaded in the same way, so
     // ideally batch all copies before this.
-    VkMemoryBarrier memoryBarrier = {
+    VkMemoryBarrier2KHR memoryBarrier = {
         ...
-        .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,                           
-        .dstAccessMask = VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT};
-      
-    vkCmdPipelineBarrier(
+        .srcStageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT_KHR,
+        .srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT_KHR,
+        .dstStageMask = VK_PIPELINE_STAGE_2_VERTEX_ATTRIBUTE_INPUT_BIT_KHR,
+        .dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT_KHR};
+
+    vkCmdPipelineBarrier2KHR(
         ...
-        VK_PIPELINE_STAGE_TRANSFER_BIT ,      // srcStageMask
-        VK_PIPELINE_STAGE_VERTEX_INPUT_BIT,   // dstStageMask
-        1,                                    // memoryBarrierCount
-        &memoryBarrier,                       // pMemoryBarriers
+        1,                  // memoryBarrierCount
+        &memoryBarrier, // pMemoryBarriers
         ...);
 
-        
+
     vkEndCommandBuffer(...);
 
-    vkQueueSubmit(unifiedQueue, ...);
+    vkQueueSubmit2KHR(unifiedQueue, ...);
 }
 else
 {
     // Pipeline barrier to start a queue ownership transfer after the copy
-    VkBufferMemoryBarrier bufferMemoryBarrier = {
+    VkBufferMemoryBarrier2KHR bufferMemoryBarrier = {
         ...
-        .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,                           
-        .dstAccessMask = 0,
+        .srcStageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT_KHR,
+        .srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT_KHR,
         .srcQueueFamilyIndex = transferQueueFamilyIndex,
         .dstQueueFamilyIndex = graphicsQueueFamilyIndex,
         .buffer = vertexBuffer,
         ...};
 
-    vkCmdPipelineBarrier(
+    vkCmdPipelineBarrier2KHR(
         ...
-        VK_PIPELINE_STAGE_TRANSFER_BIT ,      // srcStageMask
-        VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, // dstStageMask
         1,                                    // bufferMemoryBarrierCount
         &bufferMemoryBarrier,                 // pBufferMemoryBarriers
         ...);
 
-        
+
     vkEndCommandBuffer(...);
 
     // Ensure a semaphore is signalled here which will be waited on by the graphics queue.
-    vkQueueSubmit(transferQueue, ...);
+    vkQueueSubmit2KHR(transferQueue, ...);
 
     // Record a command buffer for the graphics queue.
     vkBeginCommandBuffer(...);
 
     // Pipeline barrier before using the vertex buffer, after finalising the ownership transfer
-    VkBufferMemoryBarrier bufferMemoryBarrier = {
+    VkBufferMemoryBarrier2KHR bufferMemoryBarrier = {
         ...
-        .srcAccessMask = 0,                           
-        .dstAccessMask = VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT,
+        .dstStageMask = VK_PIPELINE_STAGE_2_VERTEX_ATTRIBUTE_INPUT_BIT_KHR,
+        .dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT_KHR,
         .srcQueueFamilyIndex = transferQueueFamilyIndex,
         .dstQueueFamilyIndex = graphicsQueueFamilyIndex,
         .buffer = vertexBuffer,
         ...};
 
-    vkCmdPipelineBarrier(
-        ...
-        VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,    // srcStageMask
-        VK_PIPELINE_STAGE_VERTEX_INPUT_BIT,   // dstStageMask
+    vkCmdPipelineBarrier2KHR(
         ...
         1,                                    // bufferMemoryBarrierCount
         &bufferMemoryBarrier,                 // pBufferMemoryBarriers
         ...);
 
-        
+
     vkEndCommandBuffer(...);
 
-    vkQueueSubmit(graphicsQueue, ...);
+    vkQueueSubmit2KHR(graphicsQueue, ...);
 }
 ```
 
@@ -870,7 +860,7 @@ fread(vertexData, vertexDataSize, 1, vertexFile);
 // Align to the VkPhysicalDeviceProperties::nonCoherentAtomSize
 uint32_t alignedSize = (vertexDataSize-1) - ((vertexDataSize-1) % nonCoherentAtomSize) + nonCoherentAtomSize;
 
-// Setup the range 
+// Setup the range
 VkMappedMemoryRange vertexRange = {
     ...
     .memory = vertexMemory,
@@ -954,7 +944,7 @@ fread(stagingData, imageDataSize, 1, imageFile);
 // Align to the VkPhysicalDeviceProperties::nonCoherentAtomSize
 uint32_t alignedSize = (imageDataSize-1) - ((imageDataSize-1) % nonCoherentAtomSize) + nonCoherentAtomSize;
 
-// Setup the range 
+// Setup the range
 VkMappedMemoryRange stagingRange = {
     ...
     .memory = stagingMemory,
@@ -975,26 +965,23 @@ vkBeginCommandBuffer(...);
 // required for the image layout changes.
 
 // Pipeline barrier before the copy to perform a layout transition
-VkImageMemoryBarrier preCopyMemoryBarrier = {
+VkImageMemoryBarrier2KHR preCopyMemoryBarrier = {
     ...
-    .srcAccessMask = 0,                           
-    .dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
+    .dstStageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT_KHR,
+    .dstAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT_KHR,
     .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED,
     .newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
     .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
     .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
     .image = image,
     .subresourceRange = ... }; // Transition as much of the image as you can at once.
-  
-vkCmdPipelineBarrier(
+
+vkCmdPipelineBarrier2KHR(
     ...
-    VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, // srcStageMask
-    VK_PIPELINE_STAGE_TRANSFER_BIT,    // dstStageMask
-    ...
-    1,                                 // imageMemoryBarrierCount
-    &preCopyMemoryBarrier,             // pImageMemoryBarriers
+    1,                      // imageMemoryBarrierCount
+    &preCopyMemoryBarrier,  // pImageMemoryBarriers
     ...);
-    
+
 
 // Setup copies for the all regions required (should be batched into a single call where possible)
 vkCmdCopyBufferToImage(
@@ -1007,83 +994,76 @@ vkCmdCopyBufferToImage(
 if (isUnifiedGraphicsAndTransferQueue)
 {
     // Pipeline barrier before using the vertex data
-    VkImageMemoryBarrier postCopyMemoryBarrier = {
+    VkImageMemoryBarrier2KHR postCopyMemoryBarrier = {
         ...
-        .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,                           
-        .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
+        .srcStageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT_KHR,
+        .srcAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT_KHR,
+        .dstStageMask = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT_KHR,
+        .dstAccessMask = VK_ACCESS_2_SHADER_READ_BIT_KHR,
         .oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-        .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+        .newLayout = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL,
         .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
         .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
         .image = image,
         .subresourceRange = ... }; // Transition as much of the image as you can at once.
-      
-    vkCmdPipelineBarrier(
+
+    vkCmdPipelineBarrier2KHR(
         ...
-        VK_PIPELINE_STAGE_TRANSFER_BIT ,       // srcStageMask
-        VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, // dstStageMask
-        ...
-        1,                                     // imageMemoryBarrierCount
-        &postCopyMemoryBarrier,                // pImageMemoryBarriers
+        1,                      // imageMemoryBarrierCount
+        &postCopyMemoryBarrier, // pImageMemoryBarriers
         ...);
-        
+
     vkEndCommandBuffer(...);
 
-    vkQueueSubmit(unifiedQueue, ...);
+    vkQueueSubmit2KHR(unifiedQueue, ...);
 }
 else
 {
     // Pipeline barrier before using the vertex data
-    VkImageMemoryBarrier postCopyTransferMemoryBarrier = {
+    VkImageMemoryBarrier2KHR postCopyTransferMemoryBarrier2KHR = {
         ...
-        .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,                           
-        .dstAccessMask = 0,
+        .srcStageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT_KHR,
+        .srcAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT_KHR,
         .oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-        .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+        .newLayout = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL,
         .srcQueueFamilyIndex = transferQueueFamilyIndex,
         .dstQueueFamilyIndex = graphicsQueueFamilyIndex,
         .image = image,
         .subresourceRange = ... }; // Transition as much of the image as you can at once.
-      
-    vkCmdPipelineBarrier(
+
+    vkCmdPipelineBarrier2KHR(
         ...
-        VK_PIPELINE_STAGE_TRANSFER_BIT ,       // srcStageMask
-        VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,  // dstStageMask
-        ...
-        1,                                     // imageMemoryBarrierCount
-        &postCopyTransferMemoryBarrier,        // pImageMemoryBarriers
+        1,                                  // imageMemoryBarrierCount
+        &postCopyTransferMemoryBarrier2KHR, // pImageMemoryBarriers
         ...);
-        
+
     vkEndCommandBuffer(...);
 
-    vkQueueSubmit(transferQueue, ...);
-    
+    vkQueueSubmit2KHR(transferQueue, ...);
+
     vkBeginCommandBuffer(...);
 
     // Pipeline barrier before using the vertex data
-    VkImageMemoryBarrier postCopyGraphicsMemoryBarrier = {
+    VkImageMemoryBarrier2KHR postCopyGraphicsMemoryBarrier2KHR = {
         ...
-        .srcAccessMask = 0,                           
-        .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
+        .dstStageMask = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT_KHR,
+        .dstAccessMask = VK_ACCESS_2_SHADER_READ_BIT_KHR,
         .oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-        .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+        .newLayout = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL,
         .srcQueueFamilyIndex = transferQueueFamilyIndex,
         .dstQueueFamilyIndex = graphicsQueueFamilyIndex,
         .image = image,
         .subresourceRange = ... }; // Transition as much of the image as you can at once.
-      
-    vkCmdPipelineBarrier(
+
+    vkCmdPipelineBarrier2KHR(
         ...
-        VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,     // srcStageMask
-        VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, // dstStageMask
-        ...
-        1,                                     // imageMemoryBarrierCount
-        &postCopyGraphicsMemoryBarrier,        // pImageMemoryBarriers
+        1,                                  // imageMemoryBarrierCount
+        &postCopyGraphicsMemoryBarrier2KHR, // pImageMemoryBarriers
         ...);
-        
+
     vkEndCommandBuffer(...);
 
-    vkQueueSubmit(graphicsQueue, ...);
+    vkQueueSubmit2KHR(graphicsQueue, ...);
 }
 ```
 
@@ -1095,22 +1075,22 @@ This example shows the steps required to get data written to a buffer by a compu
 ```
 vkCmdDispatch(...);
 
-VkMemoryBarrier memoryBarrier = {
+VkMemoryBarrier2KHR memoryBarrier = {
   ...
-  VK_ACCESS_SHADER_WRITE_BIT,   // srcAccessMask
-  VK_ACCESS_HOST_READ_BIT};     // dstAccessMask
+  .srcStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR,
+  .srcAccessMask = VK_ACCESS_2_SHADER_WRITE_BIT_KHR,
+  .dstStageMask = VK_PIPELINE_STAGE_2_HOST_BIT_KHR,
+  .dstAccessMask = VK_ACCESS_2_HOST_READ_BIT_KHR};
 
-vkCmdPipelineBarrier(
+vkCmdPipelineBarrier2KHR(
     ...
-    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // srcStageMask
-    VK_PIPELINE_STAGE_HOST_BIT,           // dstStageMask
-    1,                                    // memoryBarrierCount
-    &memoryBarrier,                       // pMemoryBarriers
+    1,              // memoryBarrierCount
+    &memoryBarrier, // pMemoryBarriers
     ...);
 
 vkEndCommandBuffer(...);
 
-vkQueueSubmit(..., fence); // Submit the command buffer with a fence
+vkQueueSubmit2KHR(..., fence); // Submit the command buffer with a fence
 
 ```
 
@@ -1126,7 +1106,7 @@ if (memoryIsNotHostCoherent) {
         mappedMemory,       // Mapped pointer to the VkDeviceMemory allocation backing the buffer.
         ...
     } VkMappedMemoryRange;
-    
+
     vkInvalidateMappedMemoryRanges(..., 1, &mappedMemoryRange);
 }
 
@@ -1154,13 +1134,15 @@ Note that in the case of QueueSubmit there is an explicit set of stages to preve
 ```c
 vkCmdDispatch(...);
 
-VkImageMemoryBarrier imageMemoryBarrier = {
+VkImageMemoryBarrier2KHR imageMemoryBarrier = {
   ...
-  .dstAccessMask = 0};
+  .dstStageMask = VK_PIPELINE_STAGE_2_NONE_KHR
+  .dstAccessMask = VK_ACCESS_2_NONE_KHR};
 
-vkCmdPipelineBarrier(
+vkCmdPipelineBarrier2KHR(
     ...
-    VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, // dstStageMask
+    1,                      // imageMemoryBarrierCount
+    &imageMemoryBarrier,    // pImageMemoryBarriers
     ...);
 
 ... // Semaphore signal/wait happens here
@@ -1175,21 +1157,22 @@ vkCmdDispatch(...);
 
 ... // Semaphore signal/wait happens here
 
-VkImageMemoryBarrier imageMemoryBarrier = {
+VkImageMemoryBarrier2KHR imageMemoryBarrier = {
   ...
-  .srcAccessMask = 0};
+  .srcStageMask = VK_PIPELINE_STAGE_2_NONE_KHR
+  .srcAccessMask = VK_ACCESS_2_NONE_KHR};
 
-vkCmdPipelineBarrier(
+vkCmdPipelineBarrier2KHR(
     ...
-    VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, // srcStageMask
+    1,                      // imageMemoryBarrierCount
+    &imageMemoryBarrier,    // pImageMemoryBarriers
     ...);
-
 
 vkCmdDispatch(...);
 ```
 
 The stages used in srcAccessMask must: be equal to (or logically later than) the values in VkSubmitInfo::pWaitDstStageMask defined for the relevant semaphore wait operation, otherwise the barrier is not guaranteed to occur after the semaphore wait.
-In this example, we're assuming the relevant pWaitDstStageMask value is equal to `VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT`.
+In this example, we're assuming the relevant pWaitDstStageMask value is equal to `VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT_KHR`.
 
 # Swapchain Image Acquire and Present
 
@@ -1198,7 +1181,7 @@ In this example, we're assuming the relevant pWaitDstStageMask value is equal to
 ```c
 VkAttachmentReference attachmentReference = {
     .attachment = 0,
-    .layout     = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL};
+    .layout     = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL};
 
 // Subpass containing first draw
 VkSubpassDescription subpass = {
@@ -1217,15 +1200,14 @@ VkSubpassDependency dependency = {
     // .srcStageMask needs to be a part of pWaitDstStageMask in the WSI semaphore.
     .srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
     .dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-    .srcAccessMask = 0,
     .dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
     .dependencyFlags = 0};
 
 /* Normally, we would need an external dependency at the end as well since we are changing layout in finalLayout,
    but since we are signalling a semaphore, we can rely on Vulkan's default behavior,
    which injects an external dependency here with
-   dstStageMask = VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,
-   dstAccessMask = 0. */
+   dstStageMask = VK_PIPELINE_STAGE_NONE_KHR,
+   dstAccessMask = VK_ACCESS_NONE_KHR. */
 
 VkAttachmentDescription attachmentDescription = {
     ...
@@ -1252,26 +1234,34 @@ vkCreateRenderPass(...);
 
 vkAcquireNextImageKHR(
     ...
-    acquireSemaphore,   //semaphore
+    acquireCompleteSemaphore,   //semaphore
     ...
     &imageIndex);       //image index
 
-VkPipelineStageFlags waitDstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-
-VkSubmitInfo submitInfo = {
+VkSemaphoreSubmitInfoKHR acquireCompleteInfo = {
     ...
-    .waitSemaphoreCount = 1,
-    .pWaitSemaphores = &acquireSemaphore,
-    .pWaitDstStageMask = &waitDstStageMask,
-    ...
-    .signalSemaphoreCount = 1,
-    .pSignalSemaphores = &graphicsSemaphore};
+    .semaphore = acquireCompleteSemaphore,
+    .stageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT_KHR};
 
-vkQueueSubmit(..., &submitInfo, ...);
+VkSemaphoreSubmitInfoKHR renderingCompleteInfo = {
+    ...
+    .semaphore = renderingCompleteSemaphore,
+    .stageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT_KHR};
+
+VkSubmitInfo2KHR submitInfo = {
+    ...
+    .waitSemaphoreInfoCount     = 1,
+    .pWaitSemaphoreInfos        = &acquireCompleteInfo,
+    ...
+    .signalSemaphoreInfoCount   = 1,
+    .pSignalSemaphoreInfos      = &renderingCompleteInfo};
+
+
+vkQueueSubmit2KHR(..., &submitInfo, ...);
 
 VkPresentInfoKHR presentInfo = {
     .waitSemaphoreCount = 1,
-    .pWaitSemaphores = &graphicsSemaphore,
+    .pWaitSemaphores = &renderingCompleteSemaphore,
     ...};
 
 vkQueuePresentKHR(..., &presentInfo);
@@ -1285,7 +1275,7 @@ Render pass setup:
 ```c
 VkAttachmentReference attachmentReference = {
     .attachment = 0,
-    .layout     = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL};
+    .layout     = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL};
 
 // Subpass containing first draw
 VkSubpassDescription subpass = {
@@ -1299,8 +1289,8 @@ VkAttachmentDescription attachmentDescription = {
     .loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
     .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
     ...
-    .initialLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-    .finalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL};
+    .initialLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
+    .finalLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL};
 
 /*  Due to these necessary extra synchronization points, it makes more sense
     to omit the sub pass external dependencies (which can't express a queue
@@ -1324,72 +1314,61 @@ Rendering command buffer - graphics queue
 /* Queue ownership transfer is only required when we need the content to remain valid across queues.
    Since we are transitioning from UNDEFINED -- and therefore discarding the image contents to begin with --
    we are not required to perform an ownership transfer from the presentation queue to graphics.
-   
+
    This transition could also be made as an EXTERNAL -> subpass #0 render pass dependency as shown earlier. */
 
-VkImageMemoryBarrier imageMemoryBarrier = {
+VkImageMemoryBarrier2KHR imageMemoryBarrier = {
   ...
-  .srcAccessMask = 0,
-  .dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+  .srcStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT_KHR,
+  .dstStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT_KHR,
+  .dstAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT_KHR,
   .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED,
-  .newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+  .newLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
   .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
   .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
   /* .image and .subresourceRange should identify image subresource accessed */};
 
-vkCmdPipelineBarrier(
+vkCmdPipelineBarrier2KHR(
     ...
-    VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, // srcStageMask
-    VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, // dstStageMask
-    ...
-    1,                                             // imageMemoryBarrierCount
-    &imageMemoryBarrier,                           // pImageMemoryBarriers
+    1,                      // imageMemoryBarrierCount
+    &imageMemoryBarrier,    // pImageMemoryBarriers
     ...);
-
 
 ... // Render pass submission.
 
 // Queue release operation. dstAccessMask should always be 0.
-VkImageMemoryBarrier imageMemoryBarrier = {
+VkImageMemoryBarrier2KHR imageMemoryBarrier = {
   ...
-  .srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
-  .dstAccessMask = 0,
-  .oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+  .srcStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT_KHR,
+  .srcAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT_KHR,
+  .oldLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
   .newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
   .srcQueueFamilyIndex = graphicsQueueFamilyIndex, // index of the graphics queue family
   .dstQueueFamilyIndex = presentQueueFamilyIndex,  // index of the present queue family
   /* .image and .subresourceRange should identify image subresource accessed */};
 
-vkCmdPipelineBarrier(
+vkCmdPipelineBarrier2KHR(
     ...
-    VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, // srcStageMask
-    VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,          // dstStageMask
-    ...
-    1,                                             // imageMemoryBarrierCount
-    &imageMemoryBarrier,                           // pImageMemoryBarriers
+    1,                      // imageMemoryBarrierCount
+    &imageMemoryBarrier,    // pImageMemoryBarriers
     ...);
 ```
 
 Pre-present commands - presentation queue
 ```c
 // After submitting the render pass...
-VkImageMemoryBarrier imageMemoryBarrier = {
+VkImageMemoryBarrier2KHR imageMemoryBarrier = {
   ...
-  .srcAccessMask = 0,
-  .dstAccessMask = 0,
-  // A layout transition which happens as part of an ownership transfer needs to be specified twice one for the release, and one for the acquire.
-  // No srcAccessMask is needed, waiting for a semaphore does that automatically.
-  // No dstAccessMask is needed, signalling a semaphore does that automatically.
-  .oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+  // A layout transition which happens as part of an ownership transfer needs to be specified twice; one for the release, and one for the acquire.
+  // No srcStage/AccessMask is needed, waiting for a semaphore does that automatically.
+  // No dstStage/AccessMask is needed, signalling a semaphore does that automatically.
+  .oldLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
   .newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
   .srcQueueFamilyIndex = graphicsQueueFamilyIndex, // index of the graphics queue family
   .dstQueueFamilyIndex = presentQueueFamilyIndex,  // index of the present queue family
   /* .image and .subresourceRange should identify image subresource accessed */};
 
-vkCmdPipelineBarrier(
-    ...
-    VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,    // srcStageMask
-    VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, // dstStageMask
+vkCmdPipelineBarrier2KHR(
     ...
     1,                                    // imageMemoryBarrierCount
     &imageMemoryBarrier,                  // pImageMemoryBarriers
@@ -1400,39 +1379,60 @@ Queue submission:
 ```c
 vkAcquireNextImageKHR(
     ...
-    acquireSemaphore,   //semaphore
+    acquireCompleteSemaphore,   //semaphore
     ...
     &imageIndex);       //image index
 
-VkPipelineStageFlags waitDstStageMask1 = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-VkSubmitInfo submitInfo1 = {
+VkSemaphoreSubmitInfoKHR acquireCompleteInfo = {
     ...
-    .waitSemaphoreCount = 1,
-    .pWaitSemaphores = &acquireSemaphore,
-    .pWaitDstStageMask = &waitDstStageMask1,
-    .commandBufferCount = 1,
-    .pCommandBuffers = &renderingCommandBuffer,
-    .signalSemaphoreCount = 1,
-    .pSignalSemaphores = &graphicsSemaphore};
+    .semaphore = acquireCompleteSemaphore,
+    .stageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT_KHR};
 
-vkQueueSubmit(renderQueue, &submitInfo1, ...);
-
-VkPipelineStageFlags waitDstStageMask2 = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
-VkSubmitInfo submitInfo2 = {
+VkSemaphoreSubmitInfoKHR renderingCompleteInfo = {
     ...
-    .waitSemaphoreCount = 1,
-    .pWaitSemaphores = &graphicsSemaphore,
-    .pWaitDstStageMask = &waitDstStageMask2,
-    .commandBufferCount = 1,
-    .pCommandBuffers = &prePresentCommandBuffer,
-    .signalSemaphoreCount = 1,
-    .pSignalSemaphores = &ownershipPresentSemaphore};
+    .semaphore = renderingCompleteSemaphore,
+    .stageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT_KHR};
 
-vkQueueSubmit(presentQueue, &submitInfo2, ...);
+VkCommandBufferSubmitInfoKHR renderingCommandBufferInfo = {
+    ...
+    .commandBuffer = renderingCommandBuffer;
+};
+
+VkSubmitInfo2KHR renderingSubmitInfo = {
+    ...
+    .waitSemaphoreInfoCount     = 1,
+    .pWaitSemaphoreInfos        = &acquireCompleteInfo,
+    .commandBufferInfoCount     = 1,
+    .pCommandBufferInfos        = &renderingCommandBufferInfo,
+    .signalSemaphoreInfoCount   = 1,
+    .pSignalSemaphoreInfos      = &renderingCompleteSemaphore};
+
+vkQueueSubmit2KHR(renderQueue, &renderingSubmitInfo, ...);
+
+VkSemaphoreSubmitInfoKHR prePresentCompleteInfo = {
+    ...
+    .semaphore = prePresentCompleteSemaphore,
+    .stageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT_KHR};
+
+VkCommandBufferSubmitInfoKHR prePresentCommandBufferInfo = {
+    ...
+    .commandBuffer = prePresentCommandBuffer;
+};
+
+VkSubmitInfo2KHR prePresentSubmitInfo = {
+    ...
+    .waitSemaphoreInfoCount     = 1,
+    .pWaitSemaphoreInfos        = &renderingCompleteInfo,
+    .commandBufferInfoCount     = 1,
+    .pCommandBufferInfos        = &prePresentCommandBufferInfo,
+    .signalSemaphoreInfoCount   = 1,
+    .pSignalSemaphoreInfos      = &prePresentCompleteInfo};
+
+vkQueueSubmit2KHR(presentQueue, &prePresentSubmitInfo, ...);
 
 VkPresentInfoKHR presentInfo = {
     .waitSemaphoreCount = 1,
-    .pWaitSemaphores = &ownershipPresentSemaphore,
+    .pWaitSemaphores = &prePresentCompleteSemaphore,
     ...};
 
 vkQueuePresentKHR(..., &presentInfo);
@@ -1447,45 +1447,19 @@ That said, it can be *really* handy if you think you have a race condition in yo
 Note that this does not take care of image layouts - if you're debugging you can set the layout of all your images to GENERAL to overcome this, but again - do not do this in release code!
 
 ```
-VkMemoryBarrier memoryBarrier = {
+VkMemoryBarrier2KHR memoryBarrier = {
   ...
-  .srcAccessMask = VK_ACCESS_INDIRECT_COMMAND_READ_BIT |
-                   VK_ACCESS_INDEX_READ_BIT |
-                   VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT |
-                   VK_ACCESS_UNIFORM_READ_BIT |
-                   VK_ACCESS_INPUT_ATTACHMENT_READ_BIT |
-                   VK_ACCESS_SHADER_READ_BIT |
-                   VK_ACCESS_SHADER_WRITE_BIT |
-                   VK_ACCESS_COLOR_ATTACHMENT_READ_BIT |
-                   VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
-                   VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT |
-                   VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT |
-                   VK_ACCESS_TRANSFER_READ_BIT |
-                   VK_ACCESS_TRANSFER_WRITE_BIT |
-                   VK_ACCESS_HOST_READ_BIT |
-                   VK_ACCESS_HOST_WRITE_BIT,
-  .dstAccessMask = VK_ACCESS_INDIRECT_COMMAND_READ_BIT |
-                   VK_ACCESS_INDEX_READ_BIT |
-                   VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT |
-                   VK_ACCESS_UNIFORM_READ_BIT |
-                   VK_ACCESS_INPUT_ATTACHMENT_READ_BIT |
-                   VK_ACCESS_SHADER_READ_BIT |
-                   VK_ACCESS_SHADER_WRITE_BIT |
-                   VK_ACCESS_COLOR_ATTACHMENT_READ_BIT |
-                   VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
-                   VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT |
-                   VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT |
-                   VK_ACCESS_TRANSFER_READ_BIT |
-                   VK_ACCESS_TRANSFER_WRITE_BIT |
-                   VK_ACCESS_HOST_READ_BIT |
-                   VK_ACCESS_HOST_WRITE_BIT};
+  .srcStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT_KHR,
+  .srcAccessMask = VK_ACCESS_2_MEMORY_READ_BIT_KHR |
+                   VK_ACCESS_2_MEMORY_WRITE_BIT_KHR,
+  .dstStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT_KHR,
+  .dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT_KHR |
+                   VK_ACCESS_2_MEMORY_WRITE_BIT_KHR};
 
-vkCmdPipelineBarrier(
+vkCmdPipelineBarrier2KHR(
     ...
-    VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, // srcStageMask
-    VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, // dstStageMask
-    1,                                  // memoryBarrierCount
-    &memoryBarrier,                     // pMemoryBarriers
+    1,              // memoryBarrierCount
+    &memoryBarrier, // pMemoryBarriers
     ...);
 ```
 
