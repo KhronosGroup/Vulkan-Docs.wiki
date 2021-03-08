@@ -530,9 +530,9 @@ vkCmdDraw(...);
 
 VkImageMemoryBarrier2KHR imageMemoryBarrier = {
   ...
-  .srcStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT_KHR,
-  .dstStageMask = VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT_KHR,
-  .dstAccessMask = VK_ACCESS_2_SHADER_READ_BIT_KHR,
+  .srcStageMask = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT_KHR,
+  .dstStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT_KHR,
+  .dstAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT_KHR,
   .oldLayout = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL,
   .newLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL
   /* .image and .subresourceRange should identify image subresource accessed */};
