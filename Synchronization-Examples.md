@@ -18,11 +18,14 @@ VkMemoryBarrier2KHR memoryBarrier = {
   .dstStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR,
   .dstAccessMask = VK_ACCESS_2_SHADER_READ_BIT_KHR };
 
-vkCmdPipelineBarrier2KHR(
+VkDependencyInfoKHR dependencyInfo = {
     ...
     1,              // memoryBarrierCount
     &memoryBarrier, // pMemoryBarriers
-    ...);
+    ...
+}
+
+vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 
 vkCmdDispatch(...);
 ```
@@ -39,11 +42,14 @@ VkMemoryBarrier2KHR memoryBarrier = {
   .srcStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR,
   .dstStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR };
 
-vkCmdPipelineBarrier2KHR(
+VkDependencyInfoKHR dependencyInfo = {
     ...
     1,              // memoryBarrierCount
     &memoryBarrier, // pMemoryBarriers
-    ...);
+    ...
+}
+
+vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 
 vkCmdDispatch(...);
 ```
@@ -61,11 +67,14 @@ VkMemoryBarrier2KHR memoryBarrier = {
   .dstStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR,
   .dstAccessMask = VK_ACCESS_2_SHADER_READ_BIT_KHR};
 
-vkCmdPipelineBarrier2KHR(
+VkDependencyInfoKHR dependencyInfo = {
     ...
     1,              // memoryBarrierCount
     &memoryBarrier, // pMemoryBarriers
-    ...);
+    ...
+}
+
+vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 
 vkCmdDispatch(...);
 ```
@@ -83,11 +92,14 @@ VkMemoryBarrier2KHR memoryBarrier = {
   .dstStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR,
   .dstAccessMask = VK_ACCESS_2_SHADER_READ_BIT_KHR };
 
-vkCmdPipelineBarrier2KHR(
+VkDependencyInfoKHR dependencyInfo = {
     ...
     1,              // memoryBarrierCount
     &memoryBarrier, // pMemoryBarriers
-    ...);
+    ...
+}
+
+vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 
 vkCmdDispatch(...);
 ```
@@ -107,11 +119,14 @@ VkMemoryBarrier2KHR memoryBarrier = {
   .dstStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR,
   .dstAccessMask = VK_ACCESS_2_SHADER_READ_BIT_KHR };
 
-vkCmdPipelineBarrier2KHR(
+VkDependencyInfoKHR dependencyInfo = {
     ...
     1,              // memoryBarrierCount
     &memoryBarrier, // pMemoryBarriers
-    ...);
+    ...
+}
+
+vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 
 vkCmdDispatch(...);
 ```
@@ -132,11 +147,14 @@ VkMemoryBarrier2KHR memoryBarrier = {
   .dstStageMask = VK_PIPELINE_STAGE_2_INDEX_INPUT_BIT_KHR_KHR,
   .dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT_KHR };
 
-vkCmdPipelineBarrier2KHR(
+VkDependencyInfoKHR dependencyInfo = {
     ...
     1,              // memoryBarrierCount
     &memoryBarrier, // pMemoryBarriers
-    ...);
+    ...
+}
+
+vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 
 ... // Render pass setup etc.
 
@@ -156,11 +174,14 @@ VkMemoryBarrier2KHR memoryBarrier = {
   .dstStageMask = VK_PIPELINE_STAGE_2_INDEX_INPUT_BIT_KHR_KHR | VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR,
   .dstAccessMask = VK_ACCESS_2_INDEX_READ_BIT_KHR | VK_ACCESS_2_UNIFORM_READ_BIT_KHR};
 
-vkCmdPipelineBarrier2KHR(
+VkDependencyInfoKHR dependencyInfo = {
     ...
     1,              // memoryBarrierCount
     &memoryBarrier, // pMemoryBarriers
-    ...);
+    ...
+}
+
+vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 
 ... // Render pass setup etc.
 
@@ -183,11 +204,14 @@ VkMemoryBarrier2KHR memoryBarrier = {
   .dstStageMask = VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT_KHR,
   .dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT_KHR };
 
-vkCmdPipelineBarrier2KHR(
+VkDependencyInfoKHR dependencyInfo = {
     ...
     1,              // memoryBarrierCount
     &memoryBarrier, // pMemoryBarriers
-    ...);
+    ...
+}
+
+vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 
 ... // Render pass setup etc.
 
@@ -209,12 +233,14 @@ VkImageMemoryBarrier2KHR imageMemoryBarrier = {
   .newLayout = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL
   /* .image and .subresourceRange should identify image subresource accessed */};
 
-vkCmdPipelineBarrier2KHR(
+VkDependencyInfoKHR dependencyInfo = {
     ...
-    1,                          // imageMemoryBarrierCount
+    1,                      // imageMemoryBarrierCount
     &imageMemoryBarrier,    // pImageMemoryBarriers
-    ...);
+    ...
+}
 
+vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 
 ... // Render pass setup etc.
 
@@ -233,13 +259,14 @@ VkMemoryBarrier2KHR memoryBarrier = {
   .dstStageMask = VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT_KHR | VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT_KHR,
   .dstAccessMask = VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT_KHR | VK_ACCESS_2_UNIFORM_READ_BIT_KHR};
 
-vkCmdPipelineBarrier2KHR(
+VkDependencyInfoKHR dependencyInfo = {
     ...
     1,              // memoryBarrierCount
     &memoryBarrier, // pMemoryBarriers
-    ...);
+    ...
+}
 
-... // Render pass setup etc.
+vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 
 vkCmdDrawIndirect(...);
 ```
@@ -266,11 +293,14 @@ VkImageMemoryBarrier2KHR imageMemoryBarrier = {
   .newLayout = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL
   /* .image and .subresourceRange should identify image subresource accessed */};
 
-vkCmdPipelineBarrier2KHR(
+VkDependencyInfoKHR dependencyInfo = {
     ...
-    1,                          // imageMemoryBarrierCount
+    1,                      // imageMemoryBarrierCount
     &imageMemoryBarrier,    // pImageMemoryBarriers
-    ...);
+    ...
+}
+
+vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 
 vkCmdDispatch(...);
 ```
@@ -295,11 +325,14 @@ VkImageMemoryBarrier2KHR imageMemoryBarrier = {
   .newLayout = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL
   /* .image and .subresourceRange should identify image subresource accessed */};
 
-vkCmdPipelineBarrier2KHR(
+VkDependencyInfoKHR dependencyInfo = {
     ...
-    1,                          // imageMemoryBarrierCount
+    1,                      // imageMemoryBarrierCount
     &imageMemoryBarrier,    // pImageMemoryBarriers
-    ...);
+    ...
+}
+
+vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 
 vkCmdDispatch(...);
 ```
@@ -390,11 +423,14 @@ VkImageMemoryBarrier2KHR imageMemoryBarrier = {
   .newLayout = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL
   /* .image and .subresourceRange should identify image subresource accessed */};
 
-vkCmdPipelineBarrier2KHR(
+VkDependencyInfoKHR dependencyInfo = {
     ...
     1,                      // imageMemoryBarrierCount
     &imageMemoryBarrier,    // pImageMemoryBarriers
-    ...);
+    ...
+}
+
+vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 
 ... // Second render pass setup etc.
 
@@ -480,11 +516,14 @@ VkImageMemoryBarrier2KHR imageMemoryBarrier = {
   .newLayout = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL
   /* .image and .subresourceRange should identify image subresource accessed */};
 
-vkCmdPipelineBarrier2KHR(
+VkDependencyInfoKHR dependencyInfo = {
     ...
     1,                      // imageMemoryBarrierCount
     &imageMemoryBarrier,    // pImageMemoryBarriers
-    ...);
+    ...
+}
+
+vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 
 ... // Second render pass setup etc.
 
@@ -508,11 +547,14 @@ VkImageMemoryBarrier2KHR imageMemoryBarrier = {
   .newLayout = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL
   /* .image and .subresourceRange should identify image subresource accessed */};
 
-vkCmdPipelineBarrier2KHR(
+VkDependencyInfoKHR dependencyInfo = {
     ...
-    1,                                             // imageMemoryBarrierCount
-    &imageMemoryBarrier,                           // pImageMemoryBarriers
-    ...);
+    1,                      // imageMemoryBarrierCount
+    &imageMemoryBarrier,    // pImageMemoryBarriers
+    ...
+}
+
+vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 
 ... // Second render pass setup etc.
 
@@ -537,11 +579,14 @@ VkImageMemoryBarrier2KHR imageMemoryBarrier = {
   .newLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL
   /* .image and .subresourceRange should identify image subresource accessed */};
 
-vkCmdPipelineBarrier2KHR(
+VkDependencyInfoKHR dependencyInfo = {
     ...
     1,                      // imageMemoryBarrierCount
     &imageMemoryBarrier,    // pImageMemoryBarriers
-    ...);
+    ...
+}
+
+vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 
 ... // Second render pass setup etc.
 
@@ -743,11 +788,14 @@ if (isUnifiedGraphicsAndTransferQueue)
         .dstStageMask = VK_PIPELINE_STAGE_2_VERTEX_ATTRIBUTE_INPUT_BIT_KHR,
         .dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT_KHR};
 
-    vkCmdPipelineBarrier2KHR(
+    VkDependencyInfoKHR dependencyInfo = {
         ...
-        1,                  // memoryBarrierCount
-        &memoryBarrier, // pMemoryBarriers
-        ...);
+        1,                 // memoryBarrierCount
+        &memoryBarrier,    // pMemoryBarriers
+        ...
+    }
+
+    vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 
 
     vkEndCommandBuffer(...);
@@ -766,12 +814,14 @@ else
         .buffer = vertexBuffer,
         ...};
 
-    vkCmdPipelineBarrier2KHR(
+    VkDependencyInfoKHR dependencyInfo = {
         ...
-        1,                                    // bufferMemoryBarrierCount
-        &bufferMemoryBarrier,                 // pBufferMemoryBarriers
-        ...);
+        1,                      // bufferMemoryBarrierCount
+        &bufferMemoryBarrier,    // pBufferMemoryBarriers
+        ...
+    }
 
+    vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 
     vkEndCommandBuffer(...);
 
@@ -791,12 +841,14 @@ else
         .buffer = vertexBuffer,
         ...};
 
-    vkCmdPipelineBarrier2KHR(
+    VkDependencyInfoKHR dependencyInfo = {
         ...
-        1,                                    // bufferMemoryBarrierCount
-        &bufferMemoryBarrier,                 // pBufferMemoryBarriers
-        ...);
+        1,                       // bufferMemoryBarrierCount
+        &bufferMemoryBarrier,    // pBufferMemoryBarriers
+        ...
+    }
 
+    vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 
     vkEndCommandBuffer(...);
 
@@ -976,12 +1028,14 @@ VkImageMemoryBarrier2KHR preCopyMemoryBarrier = {
     .image = image,
     .subresourceRange = ... }; // Transition as much of the image as you can at once.
 
-vkCmdPipelineBarrier2KHR(
+VkDependencyInfoKHR dependencyInfo = {
     ...
     1,                      // imageMemoryBarrierCount
     &preCopyMemoryBarrier,  // pImageMemoryBarriers
-    ...);
+    ...
+}
 
+vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 
 // Setup copies for the all regions required (should be batched into a single call where possible)
 vkCmdCopyBufferToImage(
@@ -1007,11 +1061,14 @@ if (isUnifiedGraphicsAndTransferQueue)
         .image = image,
         .subresourceRange = ... }; // Transition as much of the image as you can at once.
 
-    vkCmdPipelineBarrier2KHR(
+    VkDependencyInfoKHR dependencyInfo = {
         ...
         1,                      // imageMemoryBarrierCount
         &postCopyMemoryBarrier, // pImageMemoryBarriers
-        ...);
+        ...
+    }
+
+    vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 
     vkEndCommandBuffer(...);
 
@@ -1020,7 +1077,7 @@ if (isUnifiedGraphicsAndTransferQueue)
 else
 {
     // Pipeline barrier before using the vertex data
-    VkImageMemoryBarrier2KHR postCopyTransferMemoryBarrier2KHR = {
+    VkImageMemoryBarrier2KHR postCopyTransferMemoryBarrier = {
         ...
         .srcStageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT_KHR,
         .srcAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT_KHR,
@@ -1031,11 +1088,14 @@ else
         .image = image,
         .subresourceRange = ... }; // Transition as much of the image as you can at once.
 
-    vkCmdPipelineBarrier2KHR(
+    VkDependencyInfoKHR dependencyInfo = {
         ...
-        1,                                  // imageMemoryBarrierCount
-        &postCopyTransferMemoryBarrier2KHR, // pImageMemoryBarriers
-        ...);
+        1,                              // imageMemoryBarrierCount
+        &postCopyTransferMemoryBarrier, // pImageMemoryBarriers
+        ...
+    }
+
+    vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 
     vkEndCommandBuffer(...);
 
@@ -1044,7 +1104,7 @@ else
     vkBeginCommandBuffer(...);
 
     // Pipeline barrier before using the vertex data
-    VkImageMemoryBarrier2KHR postCopyGraphicsMemoryBarrier2KHR = {
+    VkImageMemoryBarrier2KHR postCopyGraphicsMemoryBarrier = {
         ...
         .dstStageMask = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT_KHR,
         .dstAccessMask = VK_ACCESS_2_SHADER_READ_BIT_KHR,
@@ -1055,11 +1115,14 @@ else
         .image = image,
         .subresourceRange = ... }; // Transition as much of the image as you can at once.
 
-    vkCmdPipelineBarrier2KHR(
+    VkDependencyInfoKHR dependencyInfo = {
         ...
-        1,                                  // imageMemoryBarrierCount
-        &postCopyGraphicsMemoryBarrier2KHR, // pImageMemoryBarriers
-        ...);
+        1,                              // imageMemoryBarrierCount
+        &postCopyGraphicsMemoryBarrier, // pImageMemoryBarriers
+        ...
+    }
+
+    vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 
     vkEndCommandBuffer(...);
 
@@ -1082,11 +1145,14 @@ VkMemoryBarrier2KHR memoryBarrier = {
   .dstStageMask = VK_PIPELINE_STAGE_2_HOST_BIT_KHR,
   .dstAccessMask = VK_ACCESS_2_HOST_READ_BIT_KHR};
 
-vkCmdPipelineBarrier2KHR(
+VkDependencyInfoKHR dependencyInfo = {
     ...
     1,              // memoryBarrierCount
     &memoryBarrier, // pMemoryBarriers
-    ...);
+    ...
+}
+
+vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 
 vkEndCommandBuffer(...);
 
@@ -1139,11 +1205,14 @@ VkImageMemoryBarrier2KHR imageMemoryBarrier = {
   .dstStageMask = VK_PIPELINE_STAGE_2_NONE_KHR
   .dstAccessMask = VK_ACCESS_2_NONE_KHR};
 
-vkCmdPipelineBarrier2KHR(
+VkDependencyInfoKHR dependencyInfo = {
     ...
     1,                      // imageMemoryBarrierCount
     &imageMemoryBarrier,    // pImageMemoryBarriers
-    ...);
+    ...
+}
+
+vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 
 ... // Semaphore signal/wait happens here
 
@@ -1161,12 +1230,15 @@ VkImageMemoryBarrier2KHR imageMemoryBarrier = {
   ...
   .srcStageMask = VK_PIPELINE_STAGE_2_NONE_KHR
   .srcAccessMask = VK_ACCESS_2_NONE_KHR};
-
-vkCmdPipelineBarrier2KHR(
+  
+VkDependencyInfoKHR dependencyInfo = {
     ...
     1,                      // imageMemoryBarrierCount
     &imageMemoryBarrier,    // pImageMemoryBarriers
-    ...);
+    ...
+}
+
+vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 
 vkCmdDispatch(...);
 ```
@@ -1328,11 +1400,14 @@ VkImageMemoryBarrier2KHR imageMemoryBarrier = {
   .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
   /* .image and .subresourceRange should identify image subresource accessed */};
 
-vkCmdPipelineBarrier2KHR(
+VkDependencyInfoKHR dependencyInfo = {
     ...
     1,                      // imageMemoryBarrierCount
     &imageMemoryBarrier,    // pImageMemoryBarriers
-    ...);
+    ...
+}
+
+vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 
 ... // Render pass submission.
 
@@ -1347,11 +1422,14 @@ VkImageMemoryBarrier2KHR imageMemoryBarrier = {
   .dstQueueFamilyIndex = presentQueueFamilyIndex,  // index of the present queue family
   /* .image and .subresourceRange should identify image subresource accessed */};
 
-vkCmdPipelineBarrier2KHR(
+VkDependencyInfoKHR dependencyInfo = {
     ...
     1,                      // imageMemoryBarrierCount
     &imageMemoryBarrier,    // pImageMemoryBarriers
-    ...);
+    ...
+}
+
+vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 ```
 
 Pre-present commands - presentation queue
@@ -1368,11 +1446,14 @@ VkImageMemoryBarrier2KHR imageMemoryBarrier = {
   .dstQueueFamilyIndex = presentQueueFamilyIndex,  // index of the present queue family
   /* .image and .subresourceRange should identify image subresource accessed */};
 
-vkCmdPipelineBarrier2KHR(
+VkDependencyInfoKHR dependencyInfo = {
     ...
-    1,                                    // imageMemoryBarrierCount
-    &imageMemoryBarrier,                  // pImageMemoryBarriers
-    ...);
+    1,                      // imageMemoryBarrierCount
+    &imageMemoryBarrier,    // pImageMemoryBarriers
+    ...
+}
+
+vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 ```
 
 Queue submission:
@@ -1456,11 +1537,14 @@ VkMemoryBarrier2KHR memoryBarrier = {
   .dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT_KHR |
                    VK_ACCESS_2_MEMORY_WRITE_BIT_KHR};
 
-vkCmdPipelineBarrier2KHR(
+VkDependencyInfoKHR dependencyInfo = {
     ...
     1,              // memoryBarrierCount
     &memoryBarrier, // pMemoryBarriers
-    ...);
+    ...
+}
+
+vkCmdPipelineBarrier2KHR(commandBuffer, &dependencyInfo);
 ```
 
 # TODO
