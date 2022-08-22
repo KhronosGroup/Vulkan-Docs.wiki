@@ -1262,24 +1262,34 @@ VkSubpassDescription subpass = {
     .pColorAttachments = &attachmentReference,
     ...};
 
-/* Only need a dependency coming in to ensure that the first
-   layout transition happens at the right time.
-   Second external dependency is implied by having a different
-   finalLayout and subpass layout. */
-VkSubpassDependency dependency = {
-    .srcSubpass = VK_SUBPASS_EXTERNAL,
-    .dstSubpass = 0,
-    // .srcStageMask needs to be a part of pWaitDstStageMask in the WSI semaphore.
-    .srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-    .dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-    .dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
-    .dependencyFlags = 0};
+/* Add external dependencies to ensure that the layout
+   transitions happen at the right time.
+   Unlike synchronization 1, we insert 2 dependencies,
+   as the semaphore wait and signal operations happen
+   at COLOR_ATTACHMENT_OUTPUT to reduce their scope to
+   the minimum; the subpass dependencies are then both
+   adjusted to match */
+VkSubpassDependency dependencies[2] = {
+    {
+        .srcSubpass = VK_SUBPASS_EXTERNAL,
+        .dstSubpass = 0,
+        .srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+        .dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+        .srcAccessMask = VK_ACCESS_NONE_KHR,
+        .dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+        .dependencyFlags = 0
+    },
+    {
+        .srcSubpass = 0,
+        .dstSubpass = VK_SUBPASS_EXTERNAL,
+        .srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+        .dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+        .srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+        .dstAccessMask = VK_ACCESS_NONE_KHR,
+        .dependencyFlags = 0
+    }
+};
 
-/* Normally, we would need an external dependency at the end as well since we are changing layout in finalLayout,
-   but since we are signalling a semaphore, we can rely on Vulkan's default behavior,
-   which injects an external dependency here with
-   dstStageMask = VK_PIPELINE_STAGE_NONE_KHR,
-   dstAccessMask = VK_ACCESS_NONE_KHR. */
 
 VkAttachmentDescription attachmentDescription = {
     ...
@@ -1297,8 +1307,8 @@ VkRenderPassCreateInfo renderPassCreateInfo = {
     .pAttachments    = &attachmentDescription,
     .subpassCount    = 1,
     .pSubpasses      = &subpass,
-    .dependencyCount = 1,
-    .pDependencies   = &dependency};
+    .dependencyCount = 2,
+    .pDependencies   = dependencies};
 
 vkCreateRenderPass(...);
 
