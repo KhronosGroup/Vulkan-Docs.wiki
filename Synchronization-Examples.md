@@ -1279,6 +1279,9 @@ VkSubpassDependency dependencies[2] = {
         .dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
         .dependencyFlags = 0
     },
+    /* In cases where the application signals the semaphore with
+       VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, or uses vkQueueSubmit,
+       this second dependency could be omitted. */ 
     {
         .srcSubpass = 0,
         .dstSubpass = VK_SUBPASS_EXTERNAL,
